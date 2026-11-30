@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JanSetu ICCC | Municipal Integrated Command & Control Center</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
+    
+    :root {
+      --neo-yellow: #ffe17c;
+      --neo-charcoal: #171e19;
+      --neo-sage: #b7c6c2;
+      --neo-white: #ffffff;
+      --neo-black: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--neo-charcoal);
+      color: #000000;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Neo-Brutalist Core Utility Styles */
+    .neo-border {
+      border: 2px solid #000000 !important;
+    }
+    .neo-border-3 {
+      border: 3px solid #000000 !important;
+    }
+    .neo-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #000000 !important;
+    }
+    .neo-shadow {
+      box-shadow: 4px 4px 0px 0px #000000 !important;
+    }
+    .neo-shadow-lg {
+      box-shadow: 8px 8px 0px 0px #000000 !important;
+    }
+    .neo-shadow-xl {
+      box-shadow: 12px 12px 0px 0px #000000 !important;
+    }
+
+    /* Tactile Physical Press Buttons */
+    .neo-btn {
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .neo-btn:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px 0px #000000;
+    }
+    .neo-btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px 0px #000000;
+    }
+
+    .neo-btn-sm {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      border: 2px solid #000000;
+      box-shadow: 3px 3px 0px 0px #000000;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .neo-btn-sm:hover {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0px 0px #000000;
+    }
+    .neo-btn-sm:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px 0px #000000;
+    }
+
+    /* Dot Pattern Overlays */
+    .neo-dots-yellow {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(#000000 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+    .neo-dots-sage {
+      background-color: var(--neo-sage);
+      background-image: radial-gradient(#000000 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+    .neo-dots-charcoal {
+      background-color: var(--neo-charcoal);
+      background-image: radial-gradient(rgba(183, 198, 194, 0.25) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+
+    /* Cards */
+    .neo-card {
+      background-color: #ffffff;
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+    .neo-card-yellow {
+      background-color: var(--neo-yellow);
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+    .neo-card-sage {
+      background-color: var(--neo-sage);
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+
+    .neo-badge {
+      border: 2px solid #000000;
+      box-shadow: 2px 2px 0px 0px #000000;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: 10px;
+      padding: 0.15rem 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    /* Leaflet Map Styling */
+    #adminMap {
+      height: 720px;
+      width: 100%;
+      border: 2px solid #000000;
+      box-shadow: 6px 6px 0px 0px #000000;
+      background: #ffffff;
+      z-index: 10;
+    }
+    .leaflet-popup-content-wrapper {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border: 2px solid #000000 !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px 0px #000000 !important;
+      padding: 2px !important;
+    }
+    .leaflet-popup-content {
+      margin: 10px 14px !important;
+      line-height: 1.4 !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+    }
+    .leaflet-popup-tip-container {
+      display: none !important;
+    }
+
+    @keyframes radarPulse {
+      0% { box-shadow: 4px 4px 0px 0px #000000; }
+      50% { box-shadow: 10px 10px 0px 0px #000000; }
+      100% { box-shadow: 4px 4px 0px 0px #000000; }
+    }
+    .radar-alert {
+      animation: radarPulse 1.2s infinite;
+    }
+
+    .slide-out {
+      transform: translateX(120%);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* AI Report Semantic HTML Styling */
+    #aiReportBox h3 {
+      font-size: 1.1rem !important;
+      font-weight: 900 !important;
+      text-transform: uppercase !important;
+      color: #000000 !important;
+      margin-top: 1.25rem !important;
+      margin-bottom: 0.5rem !important;
+      padding-bottom: 0.25rem !important;
+      border-bottom: 2px solid #000000 !important;
+    }
+    #aiReportBox ul {
+      margin-left: 1.5rem !important;
+      margin-bottom: 1rem !important;
+      list-style-type: square !important;
+      font-weight: 600 !important;
+    }
+    #aiReportBox li {
+      margin-bottom: 0.4rem !important;
+      color: #171e19 !important;
+      font-size: 0.85rem !important;
+    }
+    #aiReportBox table {
+      width: 100% !important;
+      border: 2px solid #000000 !important;
+      border-collapse: collapse !important;
+      margin-top: 0.75rem !important;
+      margin-bottom: 1rem !important;
+      box-shadow: 4px 4px 0px 0px #000000 !important;
+      background: #ffffff !important;
+    }
+    #aiReportBox th {
+      background-color: #ffe17c !important;
+      color: #000000 !important;
+      font-weight: 900 !important;
+      padding: 0.65rem !important;
+      text-align: left !important;
+      border: 2px solid #000000 !important;
+      font-size: 0.8rem !important;
+      text-transform: uppercase !important;
+    }
+    #aiReportBox td {
+      color: #000000 !important;
+      font-weight: 700 !important;
+      padding: 0.6rem !important;
+      border: 2px solid #000000 !important;
+      font-size: 0.8rem !important;
+    }
+    #aiReportBox tr:nth-child(even) td {
+      background-color: #f9f9f9 !important;
+    }
+  </style>
+</head>
+<body class="neo-dots-charcoal min-h-screen flex flex-col justify-between selection:bg-[#ffe17c] selection:text-black relative">
+
+  <!-- FULL-SCREEN FIXED FLUID PARTICLE BACKGROUND CANVAS -->
+  <canvas id="fluidParticleCanvas" class="fixed inset-0 pointer-events-none z-0 w-full h-full opacity-50"></canvas>
+
+  <div class="w-full relative z-10">
+    <!-- Top Command Strip (Full-Width) -->
+    <div class="w-full bg-black text-[#ffe17c] px-4 md:px-6 py-2 text-xs font-bold border-b-2 border-black flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1.5 text-white">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 border border-white animate-ping"></span>
+          ICCC OPERATIONAL COMMAND: INDORE - UJJAIN CORRIDOR (OFFICERS ONLY)
+        </span>
+        <span class="text-[#b7c6c2]">|</span>
+        <span id="socketBadgeAdmin" class="neo-badge bg-[#ffe17c] text-black">
+          BROADCASTCHANNEL + LOCALSTORAGE: LIVE
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-white font-extrabold mono">LOCAL TIME: <span id="liveClock" class="text-[#ffe17c]">12:00:00</span></span>
+        <span class="neo-badge bg-white text-black font-black">CHIEF NODAL DESK</span>
+        <a href="/citizen" class="neo-btn-sm bg-[#ffe17c] text-black hover:bg-white flex items-center gap-1 font-extrabold uppercase">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Citizen Portal ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Header (Full-Width) -->
+    <header class="w-full neo-dots-yellow border-b-2 border-black sticky top-0 z-40 px-4 md:px-6 py-3 shadow-[0_4px_0_0_#000000]">
+      <div class="w-full flex flex-wrap items-center justify-between gap-3">
+        
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 bg-white border-2 border-black neo-shadow flex items-center justify-center text-black">
+            <i data-lucide="shield-check" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl md:text-2xl font-black tracking-tighter text-black uppercase">JanSetu ICCC Terminal</h1>
+              <span class="neo-badge bg-black text-[#ffe17c]">GOV COMMAND</span>
+              <span class="neo-badge bg-white text-black hidden sm:inline-flex">Indore & Ujjain</span>
+            </div>
+            <p class="text-xs font-bold text-black tracking-tight">Integrated Command & Control Centre &bull; Full-Screen Dual-Panel Dispatch & Telemetry</p>
+          </div>
+        </div>
+
+        <!-- Section Quick Toggles -->
+        <div class="flex items-center gap-2 bg-white p-1 border-2 border-black neo-shadow flex-wrap">
+          <button onclick="scrollLeftPanelTo('feedSection')" class="neo-btn-sm bg-[#ffe17c] text-black font-black uppercase flex items-center gap-1.5">
+            <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Complaint Feed
+          </button>
+          <button onclick="scrollLeftPanelTo('workerSection')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black font-black uppercase flex items-center gap-1.5">
+            <i data-lucide="truck" class="w-3.5 h-3.5"></i> Worker Selection
+          </button>
+          <button onclick="toggleAiReportModal()" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black font-black uppercase flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Advisory
+          </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2.5">
+          <button onclick="exportTicketsToCSV()" class="neo-btn bg-[#b7c6c2] hover:bg-white text-black px-3 py-1.5 text-xs font-black uppercase">
+            <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+          </button>
+          <button onclick="playSiren()" class="neo-btn bg-white hover:bg-rose-500 hover:text-white text-black px-3 py-1.5 text-xs font-black uppercase">
+            <i data-lucide="volume-2" class="w-4 h-4 text-rose-600"></i> Beep Alert
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- FULL-SCREEN DUAL-PANEL LAYOUT (LEFT PANEL + RIGHT PANEL) -->
+    <main class="w-full min-h-screen px-4 md:px-6 py-6">
+      
+      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ==========================================
+             LEFT PANEL (6 COLS): 
+             1. SOUND BEEP ALERT (RADAR BANNER)
+             2. COMPLAINT FEED (MATRIX)
+             3. WORKER SELECTION PANEL
+             ========================================== -->
+        <div class="lg:col-span-6 space-y-6" id="adminLeftScrollContainer">
+
+          <!-- 1. SOUND BEEP ALERT (RADAR BANNER) -->
+          <div id="radarBanner" class="hidden p-5 neo-card-yellow border-3 border-black neo-shadow-xl radar-alert space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 bg-black text-[#ffe17c] border-2 border-black flex items-center justify-center text-2xl font-black">
+                  🚨
+                </div>
+                <div>
+                  <span class="neo-badge bg-rose-600 text-white font-black animate-pulse">EMERGENCY ESCALATION RECEIVED</span>
+                  <p class="text-base font-black text-black uppercase tracking-tight mt-0.5" id="radarTitle">
+                    Incoming Grievance from Citizen Node!
+                  </p>
+                  <p class="text-xs font-extrabold text-black" id="radarDetails">
+                    Location: Vijay Nagar | Department: Electricity Board
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="acceptFromRadar()" class="neo-btn bg-black text-[#ffe17c] hover:bg-white hover:text-black px-4 py-2 text-xs font-black uppercase">
+                  <i data-lucide="truck" class="w-4 h-4"></i> Accept & Assign Staff 🚜
+                </button>
+                <button onclick="dismissRadar()" class="neo-btn bg-white hover:bg-black hover:text-white text-black px-3 py-2 text-xs font-black">
+                  ✕ DISMISS
+                </button>
+              </div>
+            </div>
+            <div class="text-[11px] font-bold text-zinc-900 border-t border-black pt-2 flex items-center justify-between">
+              <span>Cross-connected via BroadcastChannel & localStorage Events</span>
+              <span class="mono">STATUS: URGENT ACTION REQUIRED</span>
+            </div>
+          </div>
+
+          <!-- KPI Metric Ribbon -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div onclick="filterAdminTickets('all')" class="neo-card p-3.5 hover:bg-[#ffe17c] transition-colors cursor-pointer">
+              <span class="text-[10px] font-black uppercase text-zinc-700 block">Active Tickets</span>
+              <p class="text-2xl font-black text-black mono mt-0.5" id="statTotal">0</p>
+              <span class="neo-badge bg-black text-white text-[8px] mt-1">ALL</span>
+            </div>
+
+            <div onclick="filterAdminTickets('High')" class="neo-card-yellow p-3.5 hover:bg-white transition-colors cursor-pointer">
+              <span class="text-[10px] font-black uppercase text-black block">Critical (P1)</span>
+              <p class="text-2xl font-black text-rose-600 mono mt-0.5" id="statUrgent">0</p>
+              <span class="neo-badge bg-rose-600 text-white text-[8px] mt-1">P1</span>
+            </div>
+
+            <div class="neo-card-sage p-3.5">
+              <span class="text-[10px] font-black uppercase text-black block">Duty Crews</span>
+              <p class="text-2xl font-black text-black mono mt-0.5">6 Units</p>
+              <span class="neo-badge bg-black text-white text-[8px] mt-1">STANDBY</span>
+            </div>
+
+            <div onclick="filterAdminTickets('Resolved')" class="neo-card p-3.5 hover:bg-[#ffe17c] transition-colors cursor-pointer">
+              <span class="text-[10px] font-black uppercase text-zinc-700 block">Resolved</span>
+              <p class="text-2xl font-black text-emerald-700 mono mt-0.5" id="statResolved">24 Cases</p>
+              <span class="neo-badge bg-emerald-600 text-white text-[8px] mt-1">100% SLA</span>
+            </div>
+          </div>
+
+          <!-- 2. COMPLAINT FEED (DEPARTMENT ACTION MATRIX) -->
+          <div id="feedSection" class="neo-card p-5 neo-shadow-lg space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b-2 border-black">
+              <div>
+                <h2 class="text-base font-black tracking-tight text-black uppercase flex items-center gap-2">
+                  <i data-lucide="layers" class="w-5 h-5 text-black"></i> Live Complaint Feed
+                </h2>
+                <p class="text-xs font-bold text-zinc-700">Live incoming civic tickets across Indore & Ujjain:</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="filterAdminTickets('all')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">All</button>
+                <button onclick="filterAdminTickets('High')" class="neo-btn-sm bg-rose-600 text-white hover:bg-rose-500">P1 Only</button>
+              </div>
+            </div>
+
+            <!-- Docket Cards Scroll List -->
+            <div id="docketContainer" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+
+            <!-- Department Load Bar -->
+            <div class="pt-3 border-t-2 border-black grid grid-cols-3 gap-2.5 text-center text-xs font-black">
+              <div class="p-2 bg-zinc-50 border-2 border-black neo-shadow-sm">
+                <span class="text-[10px] uppercase text-zinc-700">Power Grid</span>
+                <div class="w-full bg-zinc-200 border border-black h-2 mt-1">
+                  <div class="bg-[#ffe17c] h-full w-[70%] border-r border-black"></div>
+                </div>
+              </div>
+              <div class="p-2 bg-zinc-50 border-2 border-black neo-shadow-sm">
+                <span class="text-[10px] uppercase text-zinc-700">Water & Pipes</span>
+                <div class="w-full bg-zinc-200 border border-black h-2 mt-1">
+                  <div class="bg-[#b7c6c2] h-full w-[85%] border-r border-black"></div>
+                </div>
+              </div>
+              <div class="p-2 bg-zinc-50 border-2 border-black neo-shadow-sm">
+                <span class="text-[10px] uppercase text-zinc-700">Road Works</span>
+                <div class="w-full bg-zinc-200 border border-black h-2 mt-1">
+                  <div class="bg-black h-full w-[40%]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. WORKER SELECTION PANEL (PROXIMITY CALCULATION & DISPATCH) -->
+          <div id="workerSection" class="neo-card p-5 neo-shadow-lg space-y-4">
+            
+            <div class="flex flex-wrap items-center justify-between pb-3 border-b-2 border-black gap-2">
+              <div>
+                <h2 class="text-base font-black uppercase text-black flex items-center gap-2">
+                  <i data-lucide="users" class="w-5 h-5 text-black"></i> Worker Selection Panel
+                </h2>
+                <p class="text-xs font-bold text-zinc-700">Nearby field workers calculated by GPS proximity to target defect:</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="neo-badge bg-[#ffe17c] text-black">IMC (Indore)</span>
+                <span class="neo-badge bg-[#b7c6c2] text-black">UMC (Ujjain)</span>
+              </div>
+            </div>
+
+            <!-- Target Assignment Incident Banner -->
+            <div id="assignmentContextBanner" class="p-3.5 bg-[#ffe17c] border-2 border-black neo-shadow flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="neo-badge bg-black text-[#ffe17c] font-black">CURRENT TARGET INCIDENT</span>
+                <p class="text-xs font-black text-black mt-1" id="assignmentTargetTitle">
+                  Select a ticket from the feed above or 1-click dispatch nearest unit to the latest incident.
+                </p>
+                <p class="text-[11px] font-bold text-zinc-800" id="assignmentTargetLoc">
+                  Location: Vijay Nagar (Indore) &bull; Water & Sanitation Pipeline Leak
+                </p>
+              </div>
+              <button onclick="dispatchNearestWorker()" class="neo-btn bg-black text-[#ffe17c] hover:bg-white hover:text-black px-3.5 py-2 text-xs font-black uppercase">
+                ⚡ Dispatch Nearest Worker
+              </button>
+            </div>
+
+            <!-- Worker Selection Grid (Indore & Ujjain Teams) -->
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="workerUnitsContainer">
+                
+                <!-- Worker 1 -->
+                <div id="unitCard1" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#ffe17c] px-2 py-0.5 border border-black">IMC ZONE 02 (EAST)</span>
+                    <span id="unitStatus1" class="neo-badge bg-emerald-500 text-black">READY</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Rajesh Verma (Lead)</p>
+                      <span id="workerDist1" class="neo-badge bg-[#ffe17c] text-black font-black">0.8 km (Nearest ⭐)</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Water Pipelines & Sanitation</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Vijay Nagar, Palasia, LIG</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-09-EM-402</span>
+                    <span>📞 98260-41203</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(1, 'Er. Rajesh Verma (IMC Vijay Nagar)')" class="neo-btn bg-[#ffe17c] hover:bg-black hover:text-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+                <!-- Worker 4 -->
+                <div id="unitCard4" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#ffe17c] px-2 py-0.5 border border-black">IMC ZONE 04 (WEST)</span>
+                    <span id="unitStatus4" class="neo-badge bg-emerald-500 text-black">READY</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Sunil Solanki (Power Grid)</p>
+                      <span id="workerDist4" class="neo-badge bg-white text-black font-black">3.4 km</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Electrical Grid & Streetlights</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Rajwada, Sarafa, Annapurna</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-09-PW-330</span>
+                    <span>📞 98930-77412</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(4, 'Er. Sunil Solanki (IMC Rajwada)')" class="neo-btn bg-white hover:bg-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+                <!-- Worker 5 -->
+                <div id="unitCard5" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#ffe17c] px-2 py-0.5 border border-black">IMC ZONE 05 (SOUTH)</span>
+                    <span id="unitStatus5" class="neo-badge bg-emerald-500 text-black">READY</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Preeti Patel (Public Works)</p>
+                      <span id="workerDist5" class="neo-badge bg-white text-black font-black">6.1 km</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Road Repair & Asphalt Mix</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Bhawarkua, Geeta Bhawan, Rau</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-09-RD-705</span>
+                    <span>📞 91110-33819</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(5, 'Er. Preeti Patel (IMC Bhawarkua)')" class="neo-btn bg-white hover:bg-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+                <!-- Worker 2 (Ujjain) -->
+                <div id="unitCard2" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#b7c6c2] px-2 py-0.5 border border-black">UMC ZONE 07 (CENTRAL)</span>
+                    <span id="unitStatus2" class="neo-badge bg-emerald-500 text-black">READY</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Alok Sharma (Sanitation)</p>
+                      <span id="workerDist2" class="neo-badge bg-white text-black font-black">1.1 km</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Jetting Machine & Drainage</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Freeganj, Tower Chowk</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-13-SN-108</span>
+                    <span>📞 94250-88319</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(2, 'Er. Alok Sharma (UMC Freeganj)')" class="neo-btn bg-white hover:bg-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+                <!-- Worker 3 (Ujjain) -->
+                <div id="unitCard3" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#b7c6c2] px-2 py-0.5 border border-black">UMC ZONE 01 (HERITAGE)</span>
+                    <span id="unitStatus3" class="neo-badge bg-[#ffe17c] text-black font-black">24x7 SPECIAL</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Vikas Chouhan (Water)</p>
+                      <span id="workerDist3" class="neo-badge bg-white text-black font-black">2.3 km</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Emergency Pipeline & Tankers</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Mahakal Mandir, Nanakheda</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-13-WT-902</span>
+                    <span>📞 97520-11942</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(3, 'Er. Vikas Chouhan (UMC Mahakal)')" class="neo-btn bg-white hover:bg-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+                <!-- Worker 6 (Ujjain) -->
+                <div id="unitCard6" class="p-3 bg-white border-2 border-black neo-shadow space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black text-black mono bg-[#b7c6c2] px-2 py-0.5 border border-black">UMC ZONE 08 (SOUTH)</span>
+                    <span id="unitStatus6" class="neo-badge bg-emerald-500 text-black">READY</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-black text-black">Er. Mahesh Joshi (Drainage)</p>
+                      <span id="workerDist6" class="neo-badge bg-white text-black font-black">3.8 km</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-zinc-700">Specialty: <b>Super Sucker Drain Unit</b></p>
+                    <p class="text-[10px] text-zinc-600">Ward: <b>Sethi Nagar, Agar Road</b></p>
+                  </div>
+                  <div class="pt-1.5 border-t border-black text-[10px] font-bold text-zinc-800 flex justify-between items-center">
+                    <span>🚜 Unit #MP-13-DR-550</span>
+                    <span>📞 93000-55219</span>
+                  </div>
+                  <button onclick="dispatchSpecificUnit(6, 'Er. Mahesh Joshi (UMC Sethi Nagar)')" class="neo-btn bg-white hover:bg-[#ffe17c] text-black w-full py-2 text-xs font-black uppercase">
+                    Dispatch Worker (🚜)
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ==========================================
+             RIGHT PANEL (6 COLS): 
+             TACTICAL OPENSTREETMAP LEAFLET CONTAINER
+             ========================================== -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="neo-card p-5 neo-shadow-lg flex flex-col justify-between">
+            
+            <div>
+              <!-- Tactical Map Header & Controls -->
+              <div class="flex flex-col gap-3 pb-3 border-b-2 border-black mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-black tracking-tight text-black uppercase flex items-center gap-2">
+                      <i data-lucide="satellite" class="w-5 h-5 text-black"></i> Tactical GIS Command &amp; Telemetry Grid
+                    </h2>
+                    <p class="text-xs font-bold text-zinc-700">TACTICAL GIS MAP &bull; Live Satellite &amp; Telemetry Stream</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="adminMap.flyTo([22.7196, 75.8577], 12)" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">Indore Zoom</button>
+                    <button onclick="adminMap.flyTo([23.1765, 75.7885], 13)" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">Ujjain Zoom</button>
+                    <button onclick="fitAllAdminMarkers()" class="neo-btn-sm bg-[#ffe17c] hover:bg-black hover:text-white text-black">Fit All</button>
+                  </div>
+                </div>
+
+                <!-- Tactical Sub-Bar: Search & Layer Toggles -->
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2 bg-[#f4f4f5] border-2 border-black neo-shadow-sm">
+                  <!-- Search Place with OpenStreetMap Nominatim -->
+                  <div class="flex items-center gap-1.5 flex-1 min-w-[240px]">
+                    <div class="relative w-full">
+                      <input
+                        id="adminMapSearchInput"
+                        type="text"
+                        placeholder="Search places (e.g. Rajwada, Mahakal, Palasia)..."
+                        class="w-full neo-input py-1.5 pl-8 pr-2 text-xs font-bold"
+                        onkeypress="if(event.key==='Enter') searchAdminMap();"
+                      />
+                      <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                    <button onclick="searchAdminMap()" class="neo-btn-sm bg-black text-[#ffe17c] hover:bg-white hover:text-black text-xs font-black">
+                      SEARCH
+                    </button>
+                  </div>
+
+                  <!-- Layer Switchers & Overlays -->
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="flex items-center bg-white border border-black rounded p-0.5 shadow-sm">
+                      <button id="btnLayerStreet" onclick="setAdminMapLayer('street')" class="px-2.5 py-1 text-[11px] font-black bg-[#ffe17c] text-black rounded-sm border border-black">🗺️ Street</button>
+                      <button id="btnLayerSatellite" onclick="setAdminMapLayer('satellite')" class="px-2.5 py-1 text-[11px] font-black text-zinc-700 hover:text-black rounded-sm">🛰️ Satellite</button>
+                      <button id="btnLayerDark" onclick="setAdminMapLayer('dark')" class="px-2.5 py-1 text-[11px] font-black text-zinc-700 hover:text-black rounded-sm">🌑 Dark</button>
+                    </div>
+
+                    <button onclick="locateAdminUser()" class="neo-btn-sm bg-white hover:bg-emerald-400 text-black text-[11px] font-black flex items-center gap-1">
+                      <span>📍</span> Locate Me
+                    </button>
+
+                    <button id="btnToggleGeofences" onclick="toggleAdminGeofences()" class="neo-btn-sm bg-[#ffe17c] text-black text-[11px] font-black flex items-center gap-1">
+                      <span>🛡️</span> Wards
+                    </button>
+
+                    <button id="btnToggleRings" onclick="toggleAdminResponseRings()" class="neo-btn-sm bg-[#ffe17c] text-black text-[11px] font-black flex items-center gap-1">
+                      <span>🎯</span> 5km Rings
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Full Height Tactical Map -->
+              <div id="adminMap"></div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t-2 border-black flex flex-wrap items-center justify-between text-xs font-black gap-2 px-1">
+              <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-rose-600 border border-black"></span> P1 Emergency</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-amber-400 border border-black"></span> Standard</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#ffe17c] border border-black"></span> 🏛️ Municipal Depot</span>
+              </div>
+              <span class="mono text-xs uppercase bg-black text-[#ffe17c] px-2 py-0.5 border border-black">
+                OSRM ENGINE: TURN-BY-TURN ACTIVE
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- AI MUNICIPAL ADVISORY MODAL / EXPANDABLE DRAWER -->
+      <div id="aiReportModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl neo-card p-6 neo-shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 border-b-2 border-black">
+            <div>
+              <h2 class="text-lg font-black uppercase text-black flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-black"></i> Autonomous Municipal Policy & Budgeting Engine (Commissioner AI)
+              </h2>
+              <p class="text-xs font-bold text-zinc-700">Analyzes live grievance density across Indore & Ujjain to generate executive ward budgets</p>
+            </div>
+            <button onclick="toggleAiReportModal()" class="neo-btn-sm bg-black text-white hover:bg-white hover:text-black">✕ CLOSE</button>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-black uppercase">Report Engine: Gemini 2.5 Flash</span>
+            <button id="genAiBtn" onclick="generateAiPolicyReport()" class="neo-btn bg-[#ffe17c] hover:bg-black hover:text-[#ffe17c] text-black px-4 py-2 text-xs font-black uppercase">
+              <i data-lucide="wand-2" class="w-4 h-4"></i> Generate Executive Ward Advisory
+            </button>
+          </div>
+
+          <div id="aiReportBox" class="p-5 bg-white border-2 border-black neo-shadow space-y-3 min-h-[220px]">
+            <p class="text-sm font-bold text-zinc-700 italic">
+              Click <b class="text-black bg-[#ffe17c] px-1.5 py-0.5 border border-black">"Generate Executive Ward Advisory"</b> to scan live complaint density across Indore & Ujjain and produce actionable resource-allocation insights...
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Neo-Brutalist Footer with Citizen Footfall Corridor (Full-Width) -->
+  <footer class="w-full mt-12 border-t-3 border-black bg-[#ffe17c]">
+    
+    <!-- Citizen Footfall Walking Canvas -->
+    <div class="relative w-full overflow-hidden border-b-2 border-black bg-[#ffe17c]">
+      <div class="absolute top-2 left-6 z-20 neo-badge bg-black text-[#ffe17c] text-[10px] font-black">
+        LIVE MUNICIPAL CITIZEN CORRIDOR
+      </div>
+      <canvas id="crowdCanvas" class="w-full h-24 block"></canvas>
+    </div>
+
+    <div class="w-full px-4 md:px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-black text-black">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 bg-black"></span>
+        <span class="text-sm uppercase tracking-tight">JanSetu ICCC Operational Command</span>
+        <span>&bull; Ministry of Housing & Urban Affairs (MoHUA) Central Gateway</span>
+      </div>
+      <div class="flex items-center gap-4 text-xs mono">
+        <span>ENCRYPTION: AES-256</span>
+        <span>LATENCY: 12ms</span>
+        <span class="neo-badge bg-black text-[#ffe17c]">ALL SYSTEMS NOMINAL</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. SUPABASE CLIENT & CONFIGURATION
+    const SUPABASE_URL = "https://bqkjloyylkjcwzdzzfrg.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_382MVZ7mbxkvBvPjpxY0gw_VKytt2or";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const GEMINI_API_KEY = "AQ.Ab8RN6JIsA4_6bktB1HA7fG3U2tpMJcFSIIuO8jQ-h6FJmuGzw";
+
+    // 2. LIVE CLOCK
+    setInterval(() => {
+      document.getElementById("liveClock").innerText = new Date().toLocaleTimeString('en-US', { hour12: false });
+    }, 1000);
+
+    // 3. CROSS-CONNECTIVITY: BROADCASTCHANNEL + LOCALSTORAGE EVENTS
+    const broadcastBus = new BroadcastChannel('jansetu_channel');
+    broadcastBus.onmessage = (event) => {
+      if (event.data && event.data.type === 'NEW_COMPLAINT') {
+        handleIncomingComplaint(event.data.payload);
+      }
+    };
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'jansetu_latest_complaint' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed && parsed.ticket) {
+            handleIncomingComplaint(parsed.ticket);
+          }
+        } catch (err) {}
+      }
+    });
+
+    // 4. MUNICIPAL HQ & LOCATIONS
+    const MUNICIPAL_HQ = {
+      "Indore": { name: "Indore Municipal Corp (IMC) Head Office Depot", coords: [22.7196, 75.8577] },
+      "Ujjain": { name: "Ujjain Municipal Corp (UMC) Kothi Control Center", coords: [23.1672, 75.7981] }
+    };
+
+    const LOCATION_COORDS = {
+      "Vijay Nagar": [22.7533, 75.8937],
+      "Palasia": [22.7244, 75.8839],
+      "Rajwada": [22.7196, 75.8577],
+      "Bhawarkua": [22.6926, 75.8676],
+      "Freeganj": [23.1765, 75.7885],
+      "Tower Chowk": [23.1730, 75.7920],
+      "Mahakal Temple": [23.1827, 75.7682],
+      "Nanakheda": [23.1558, 75.7865]
+    };
+
+    const WORKERS = [
+      { id: 1, name: "Er. Rajesh Verma (IMC Vijay Nagar)", zone: "IMC ZONE 02", specialty: "Water Pipelines & Sanitation", coords: [22.7533, 75.8937], city: "Indore" },
+      { id: 4, name: "Er. Sunil Solanki (IMC Rajwada)", zone: "IMC ZONE 04", specialty: "Electrical Grid & Streetlights", coords: [22.7196, 75.8577], city: "Indore" },
+      { id: 5, name: "Er. Preeti Patel (IMC Bhawarkua)", zone: "IMC ZONE 05", specialty: "Road Repair & Asphalt Mix", coords: [22.6926, 75.8676], city: "Indore" },
+      { id: 2, name: "Er. Alok Sharma (UMC Freeganj)", zone: "UMC ZONE 07", specialty: "Jetting Machine & Drainage", coords: [23.1765, 75.7885], city: "Ujjain" },
+      { id: 3, name: "Er. Vikas Chouhan (UMC Mahakal)", zone: "UMC ZONE 01", specialty: "Emergency Pipeline & Tankers", coords: [23.1827, 75.7682], city: "Ujjain" },
+      { id: 6, name: "Er. Mahesh Joshi (UMC Sethi Nagar)", zone: "UMC ZONE 08", specialty: "Super Sucker Drain Unit", coords: [23.1710, 75.8021], city: "Ujjain" }
+    ];
+
+    function playSiren() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1250, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+      } catch(e) {}
+    }
+
+    let adminComplaints = [
+      { id: "CPG/MP/2026/1081", loc: "Vijay Nagar", issue: "Pipeline burst leading to severe street waterlogging", urgency: "High", dept: "Water & Sanitation", status: "Pending Dispatch", lat: 22.7533, lng: 75.8937 },
+      { id: "CPG/MP/2026/1082", loc: "Freeganj", issue: "Water contamination in municipal line", urgency: "High", dept: "Water & Sanitation", status: "Pending Dispatch", lat: 23.1765, lng: 75.7885 },
+      { id: "CPG/MP/2026/1083", loc: "Tower Chowk", issue: "Broken street light near crossing", urgency: "Medium", dept: "Public Lighting", status: "Pending Dispatch", lat: 23.1730, lng: 75.7920 }
+    ];
+    let pendingTicketUnderAssignment = adminComplaints[0];
+
+    // 5. INTERACTIVE TACTICAL GIS MAP INITIALIZATION
+    const adminMap = L.map('adminMap', {
+      center: [22.7533, 75.8937],
+      zoom: 11,
+      zoomControl: true
+    });
+
+    const adminTileLayers = {
+      street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }),
+      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri World Imagery &bull; Sentinel-2 GIS'
+      }),
+      dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
+      })
+    };
+    let currentMapLayer = 'street';
+    adminTileLayers.street.addTo(adminMap);
+
+    function setAdminMapLayer(layer) {
+      if (currentMapLayer === layer) return;
+      adminMap.removeLayer(adminTileLayers[currentMapLayer]);
+      adminTileLayers[layer].addTo(adminMap);
+      currentMapLayer = layer;
+
+      ['street', 'satellite', 'dark'].forEach(l => {
+        const btn = document.getElementById(`btnLayer${l.charAt(0).toUpperCase() + l.slice(1)}`);
+        if (btn) {
+          if (l === layer) {
+            btn.className = "px-2.5 py-1 text-[11px] font-black bg-[#ffe17c] text-black rounded-sm border border-black";
+          } else {
+            btn.className = "px-2.5 py-1 text-[11px] font-black text-zinc-700 hover:text-black rounded-sm";
+          }
+        }
+      });
+    }
+
+    setTimeout(() => { adminMap.invalidateSize(); }, 300);
+    window.addEventListener('resize', () => { adminMap.invalidateSize(); });
+
+    let mapMarkers = [];
+    let adminHqMarkers = [];
+    let adminVehicleMarker = null;
+    let adminRouteLine = null;
+    let adminMoveInt = null;
+    let searchTargetMarker = null;
+    let userLocMarker = null;
+    let clickedTelemetryMarker = null;
+
+    // Search Place with OpenStreetMap Nominatim
+    async function searchAdminMap() {
+      const input = document.getElementById("adminMapSearchInput");
+      const query = input ? input.value.trim() : "";
+      if (!query) return;
+
+      try {
+        const q = query.toLowerCase().includes("indore") || query.toLowerCase().includes("ujjain") || query.toLowerCase().includes("mp") ? query : `${query}, Madhya Pradesh`;
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data && data.length > 0) {
+          const first = data[0];
+          const lat = parseFloat(first.lat);
+          const lon = parseFloat(first.lon);
+
+          if (searchTargetMarker) adminMap.removeLayer(searchTargetMarker);
+
+          const searchIcon = L.divIcon({
+            className: 'search-target-pin',
+            html: `<div style="background:#10b981; color:#fff; border:2px solid #000; box-shadow:3px 3px 0px 0px #000; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px;">🔍</div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          });
+
+          searchTargetMarker = L.marker([lat, lon], { icon: searchIcon }).addTo(adminMap);
+          searchTargetMarker.bindPopup(`
+            <div style="font-family:'Plus Jakarta Sans',sans-serif; max-width:220px;">
+              <span style="background:#10b981; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border:1px solid #000; display:inline-block; margin-bottom:4px;">NOMINATIM SEARCH TARGET</span>
+              <h4 style="font-weight:900; font-size:12px; margin:0 0 3px 0;">${query}</h4>
+              <p style="font-size:10px; color:#444; margin:0 0 6px 0; line-height:1.3;">${first.display_name}</p>
+              <div style="font-family:monospace; font-size:10px; font-weight:bold; background:#eee; padding:2px 4px; border:1px solid #ccc;">
+                ${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E
+              </div>
+            </div>
+          `).openPopup();
+
+          adminMap.flyTo([lat, lon], 14, { duration: 1.2 });
+        } else {
+          alert(`Location "${query}" not found in GIS index. Try "Rajwada", "Vijay Nagar", or "Tower Chowk".`);
+        }
+      } catch (err) {
+        console.error("Geocoding failed:", err);
+      }
+    }
+
+    // Geolocation Locate Me
+    function locateAdminUser() {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          if (userLocMarker) adminMap.removeLayer(userLocMarker);
+
+          const userIcon = L.divIcon({
+            className: 'user-loc-pin',
+            html: `<div style="background:#3b82f6; color:#fff; border:2px solid #000; box-shadow:3px 3px 0px 0px #000; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px;">📍</div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          });
+
+          userLocMarker = L.marker([latitude, longitude], { icon: userIcon }).addTo(adminMap);
+          userLocMarker.bindPopup(`
+            <div style="font-family:'Plus Jakarta Sans',sans-serif;">
+              <span style="background:#3b82f6; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border:1px solid #000; display:inline-block; margin-bottom:4px;">COMMAND POST TELEMETRY</span>
+              <h4 style="font-weight:900; font-size:12px; margin:0 0 3px 0;">Officer Current Location</h4>
+              <p style="font-family:monospace; font-size:11px; font-weight:bold; margin:0;">${latitude.toFixed(5)}° N, ${longitude.toFixed(5)}° E</p>
+            </div>
+          `).openPopup();
+
+          adminMap.flyTo([latitude, longitude], 14, { duration: 1.2 });
+        },
+        (err) => {
+          console.warn("Geolocation error:", err);
+          alert("Unable to fetch location: " + err.message);
+        }
+      );
+    }
+
+    // Tactical Ward Geofence Polygons
+    let adminGeofencesActive = true;
+    let adminGeofenceLayers = [];
+    function setupAdminGeofences() {
+      const indorePolygon = L.polygon([
+        [22.7533, 75.8937],
+        [22.7680, 75.8980],
+        [22.7620, 75.8740],
+        [22.7380, 75.8820]
+      ], {
+        color: "#8b5cf6",
+        weight: 2,
+        fillColor: "#8b5cf6",
+        fillOpacity: 0.16,
+        dashArray: "4, 4"
+      }).bindPopup(`
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;">
+          <span style="background:#8b5cf6; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border:1px solid #000; display:inline-block; margin-bottom:4px;">WARD GEOFENCE</span>
+          <h4 style="font-weight:900; font-size:12px; margin:0 0 2px 0;">Indore Zone 11 Smart Corridor</h4>
+          <p style="font-size:11px; color:#333; margin:0;">In-Charge: Er. V. Saxena &bull; Active Municipal Fleet: 6 Units</p>
+        </div>
+      `);
+
+      const ujjainPolygon = L.polygon([
+        [23.1765, 75.7885],
+        [23.1890, 75.7800],
+        [23.1740, 75.7620],
+        [23.1600, 75.7790]
+      ], {
+        color: "#f59e0b",
+        weight: 2,
+        fillColor: "#f59e0b",
+        fillOpacity: 0.16,
+        dashArray: "4, 4"
+      }).bindPopup(`
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;">
+          <span style="background:#f59e0b; color:#000; font-size:9px; font-weight:900; padding:2px 6px; border:1px solid #000; display:inline-block; margin-bottom:4px;">WARD GEOFENCE</span>
+          <h4 style="font-weight:900; font-size:12px; margin:0 0 2px 0;">Ujjain Heritage Mahakal Corridor</h4>
+          <p style="font-size:11px; color:#333; margin:0;">In-Charge: Insp. R. Sharma &bull; Active Municipal Fleet: 4 Units</p>
+        </div>
+      `);
+
+      adminGeofenceLayers = [indorePolygon, ujjainPolygon];
+      adminGeofenceLayers.forEach(l => l.addTo(adminMap));
+    }
+
+    function toggleAdminGeofences() {
+      adminGeofencesActive = !adminGeofencesActive;
+      const btn = document.getElementById("btnToggleGeofences");
+      if (adminGeofencesActive) {
+        adminGeofenceLayers.forEach(l => l.addTo(adminMap));
+        if (btn) btn.className = "neo-btn-sm bg-[#ffe17c] text-black text-[11px] font-black flex items-center gap-1";
+      } else {
+        adminGeofenceLayers.forEach(l => adminMap.removeLayer(l));
+        if (btn) btn.className = "neo-btn-sm bg-white hover:bg-zinc-200 text-zinc-700 text-[11px] font-black flex items-center gap-1";
+      }
+    }
+
+    // Rapid Fleet Response Perimeter Circles
+    let adminRingsActive = true;
+    let adminRingLayers = [];
+    function setupAdminResponseRings() {
+      const indoreCircle = L.circle([22.7533, 75.8937], {
+        radius: 4000,
+        color: "#3b82f6",
+        weight: 1.5,
+        fillColor: "#3b82f6",
+        fillOpacity: 0.08
+      }).bindPopup("<b>IMC Depot 4km Response Perimeter</b><br>Average Rapid Dispatch Time: 14 mins");
+
+      const ujjainCircle = L.circle([23.1765, 75.7885], {
+        radius: 3500,
+        color: "#10b981",
+        weight: 1.5,
+        fillColor: "#10b981",
+        fillOpacity: 0.08
+      }).bindPopup("<b>UMC Depot 3.5km Response Perimeter</b><br>Average Rapid Dispatch Time: 11 mins");
+
+      adminRingLayers = [indoreCircle, ujjainCircle];
+      adminRingLayers.forEach(l => l.addTo(adminMap));
+    }
+
+    function toggleAdminResponseRings() {
+      adminRingsActive = !adminRingsActive;
+      const btn = document.getElementById("btnToggleRings");
+      if (adminRingsActive) {
+        adminRingLayers.forEach(l => l.addTo(adminMap));
+        if (btn) btn.className = "neo-btn-sm bg-[#ffe17c] text-black text-[11px] font-black flex items-center gap-1";
+      } else {
+        adminRingLayers.forEach(l => adminMap.removeLayer(l));
+        if (btn) btn.className = "neo-btn-sm bg-white hover:bg-zinc-200 text-zinc-700 text-[11px] font-black flex items-center gap-1";
+      }
+    }
+
+    // Map Click telemetry pin
+    adminMap.on('click', (e) => {
+      if (clickedTelemetryMarker) adminMap.removeLayer(clickedTelemetryMarker);
+      const icon = L.divIcon({
+        className: 'telemetry-click-pin',
+        html: `<div style="background:#f97316; border:2px solid #000; width:14px; height:14px; border-radius:50%; box-shadow:2px 2px 0 #000;"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+      clickedTelemetryMarker = L.marker(e.latlng, { icon }).addTo(adminMap);
+      clickedTelemetryMarker.bindPopup(`
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;">
+          <span style="font-size:9px; font-weight:900; background:#f97316; color:#000; padding:1px 4px; border:1px solid #000;">MAP GRID TELEMETRY</span>
+          <p style="font-family:monospace; font-size:11px; margin:4px 0 0 0; font-weight:bold;">
+            Lat: ${e.latlng.lat.toFixed(5)}°<br>Lng: ${e.latlng.lng.toFixed(5)}°
+          </p>
+        </div>
+      `).openPopup();
+    });
+
+    function renderAdminHq() {
+      Object.keys(MUNICIPAL_HQ).forEach(city => {
+        const hq = MUNICIPAL_HQ[city];
+        const hqIcon = L.divIcon({
+          className: 'hq-marker-admin',
+          html: `<div style="background:#ffe17c; color:#000000; border:2px solid #000; box-shadow:3px 3px 0px 0px #000; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900;">🏛️</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+        const m = L.marker(hq.coords, { icon: hqIcon }).addTo(adminMap);
+        m.bindPopup(`<b>${hq.name}</b><br><span style="font-weight:bold; color:#000;">Central Dispatch & Rapid Fleet Depot</span>`);
+        adminHqMarkers.push(m);
+      });
+    }
+
+    // 6. LOAD COMPLAINTS FROM SUPABASE
+    async function loadAdminComplaints() {
+      try {
+        const { data, error } = await db.from('complaints').select('*').order('id', { ascending: false });
+        if (data && data.length > 0) {
+          adminComplaints = data.map(item => ({
+            id: item.title && item.title.startsWith("CPG/") ? item.title.split(" - ")[0] : `CPG/MP/2026/${item.id}`,
+            loc: item.location || "Vijay Nagar",
+            issue: item.title || "Civic Grievance",
+            urgency: "High",
+            dept: item.category || "Municipal Administration",
+            status: item.status || "Pending Dispatch",
+            lat: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][0] : 22.7533,
+            lng: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][1] : 75.8937
+          }));
+        }
+      } catch (e) {}
+      renderAdminDashboard();
+    }
+
+    // 7. REALTIME LISTENER FOR INCOMING COMPLAINTS (SUPABASE)
+    db.channel('complaints-live-sync')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'complaints' }, (payload) => {
+        const item = payload.new;
+        const newTicket = {
+          id: item.title && item.title.startsWith("CPG/") ? item.title.split(" - ")[0] : `CPG/MP/2026/${item.id}`,
+          loc: item.location || "Vijay Nagar",
+          issue: item.title || "Civic Grievance",
+          urgency: "High",
+          dept: item.category || "Municipal Administration",
+          status: item.status || "Pending Dispatch",
+          lat: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][0] : 22.7533,
+          lng: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][1] : 75.8937
+        };
+        handleIncomingComplaint(newTicket);
+      })
+      .subscribe();
+
+    // 8. DISPATCH VEHICLE VIA BROADCAST CHANNEL & LOCALSTORAGE
+    const dispatchChannel = db.channel('fleet-dispatch-sync');
+    dispatchChannel.subscribe();
+
+    function broadcastDispatchToBackend(payload) {
+      // 1. Cross-tab instant BroadcastChannel
+      broadcastBus.postMessage({
+        type: 'VEHICLE_DISPATCHED',
+        payload: payload
+      });
+
+      // 2. localStorage Event Trigger
+      localStorage.setItem('jansetu_latest_dispatch', JSON.stringify({
+        dispatchPayload: payload,
+        timestamp: Date.now()
+      }));
+
+      // 3. Backend REST API
+      try {
+        fetch('/api/dispatch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+
+      // 4. Supabase broadcast
+      try {
+        dispatchChannel.send({
+          type: 'broadcast',
+          event: 'VEHICLE_DISPATCHED',
+          payload: payload
+        });
+      } catch (err) {}
+    }
+
+    function renderAdminDashboard(items = adminComplaints) {
+      mapMarkers.forEach(m => adminMap.removeLayer(m));
+      mapMarkers = [];
+      
+      const docketList = document.getElementById("docketContainer");
+      docketList.innerHTML = "";
+
+      const activeItems = items.filter(c => c.status !== "Dispatched & Resolved");
+
+      activeItems.forEach((c) => {
+        const isHigh = c.urgency === "High";
+        const markerIcon = L.divIcon({
+          className: 'tactical-complaint-pin',
+          html: `
+            <div style="position:relative; display:flex; align-items:center; justify-content:center; width:28px; height:28px;">
+              <span style="position:absolute; width:28px; height:28px; border-radius:50%; background:${isHigh ? 'rgba(225,29,72,0.45)' : 'rgba(245,158,11,0.45)'}; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span>
+              <div style="background:${isHigh ? '#e11d48' : '#f59e0b'}; color:#fff; border:2px solid #000; width:22px; height:22px; border-radius:50%; box-shadow:2px 2px 0 #000; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; z-index:2;">
+                ${isHigh ? '!' : '●'}
+              </div>
+            </div>
+          `,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        const marker = L.marker([c.lat, c.lng], { icon: markerIcon }).addTo(adminMap);
+        marker.bindPopup(`
+          <div style="font-family:'Plus Jakarta Sans',sans-serif; min-width:210px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+              <span style="font-family:monospace; font-weight:900; font-size:10px; background:#ffe17c; color:#000; padding:1px 5px; border:1px solid #000;">${c.id}</span>
+              <span style="font-size:9px; font-weight:900; background:${isHigh ? '#e11d48' : '#f59e0b'}; color:#fff; padding:1px 5px; border:1px solid #000;">${c.urgency}</span>
+            </div>
+            <h4 style="font-weight:900; font-size:12px; margin:0 0 2px 0;">📍 ${c.loc}</h4>
+            <p style="font-size:11px; font-weight:600; color:#333; margin:0 0 4px 0; line-height:1.3;">${c.issue}</p>
+            <div style="font-size:10px; color:#555; margin-bottom:6px;">Dept: <b>${c.dept}</b></div>
+            <button onclick="selectIncidentForAssignment('${c.id}')" style="background:#000; color:#ffe17c; border:1px solid #000; font-weight:900; font-size:10px; padding:4px 8px; width:100%; cursor:pointer; text-transform:uppercase;">
+              Assign Fleet 🚜
+            </button>
+          </div>
+        `);
+        mapMarkers.push(marker);
+
+        docketList.innerHTML += `
+          <div id="card-${c.id.replace(/\//g, '-')}" onclick="selectIncidentForAssignment('${c.id}')" class="p-3.5 bg-white border-2 border-black neo-shadow space-y-2 hover:bg-[#ffe17c] transition-all cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-xs mono text-black bg-[#ffe17c] px-2 py-0.5 border border-black">${c.id}</span>
+              <span class="neo-badge ${c.urgency === 'High' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-black'}">${c.urgency}</span>
+            </div>
+            <p class="text-xs font-black text-black">📍 <b>${c.loc}</b> &bull; <span class="text-zinc-700">${c.dept}</span></p>
+            <p class="text-[11px] font-bold text-zinc-800 leading-snug">${c.issue}</p>
+            <div class="flex items-center justify-between pt-2 border-t-2 border-black text-xs font-black">
+              <span>Status: <b class="bg-black text-[#ffe17c] px-1.5 py-0.5 text-[10px]">${c.status}</b></span>
+              <button onclick="event.stopPropagation(); selectIncidentForAssignment('${c.id}')" class="neo-btn-sm bg-black text-[#ffe17c] hover:bg-white hover:text-black">
+                Assign Staff 🚜
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("statTotal").innerText = adminComplaints.filter(c => c.status !== "Dispatched & Resolved").length;
+      document.getElementById("statUrgent").innerText = adminComplaints.filter(x => x.urgency === "High" && x.status !== "Dispatched & Resolved").length;
+      lucide.createIcons();
+    }
+
+    // 9. WORKER SELECTION PANEL & PROXIMITY CALCULATION
+    function selectIncidentForAssignment(ticketId) {
+      pendingTicketUnderAssignment = adminComplaints.find(c => c.id === ticketId);
+      updateWorkerDistancesForTicket(pendingTicketUnderAssignment);
+      if (pendingTicketUnderAssignment) {
+        adminMap.flyTo([pendingTicketUnderAssignment.lat, pendingTicketUnderAssignment.lng], 14, { duration: 1.2 });
+      }
+      scrollLeftPanelTo('workerSection');
+    }
+
+    function acceptFromRadar() {
+      dismissRadar();
+      if (adminComplaints.length > 0) {
+        pendingTicketUnderAssignment = adminComplaints[0];
+        updateWorkerDistancesForTicket(pendingTicketUnderAssignment);
+        adminMap.flyTo([pendingTicketUnderAssignment.lat, pendingTicketUnderAssignment.lng], 14, { duration: 1.2 });
+      }
+      scrollLeftPanelTo('workerSection');
+    }
+
+    function calcDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return (R * c).toFixed(1);
+    }
+
+    function updateWorkerDistancesForTicket(ticket) {
+      if (!ticket) return;
+      document.getElementById("assignmentTargetTitle").innerText = `Currently Assigning: Ticket #${ticket.id} (${ticket.issue})`;
+      document.getElementById("assignmentTargetLoc").innerText = `Location: ${ticket.loc} • Department: ${ticket.dept} • Urgency: ${ticket.urgency}`;
+
+      let minDistance = 9999;
+      let nearestWorkerId = null;
+
+      WORKERS.forEach(w => {
+        const dist = calcDistance(ticket.lat, ticket.lng, w.coords[0], w.coords[1]);
+        const distEl = document.getElementById(`workerDist${w.id}`);
+        if (distEl) {
+          distEl.innerText = `${dist} km`;
+          distEl.className = "neo-badge bg-white text-black font-black";
+        }
+        if (parseFloat(dist) < minDistance) {
+          minDistance = parseFloat(dist);
+          nearestWorkerId = w.id;
+        }
+      });
+
+      if (nearestWorkerId) {
+        const bestEl = document.getElementById(`workerDist${nearestWorkerId}`);
+        if (bestEl) {
+          bestEl.innerText = `${minDistance} km (Nearest ⭐)`;
+          bestEl.className = "neo-badge bg-[#ffe17c] text-black font-black";
+        }
+      }
+    }
+
+    function dispatchNearestWorker() {
+      const targetTicket = pendingTicketUnderAssignment || adminComplaints[0];
+      if (!targetTicket) return;
+
+      let minDistance = 9999;
+      let bestWorker = WORKERS[0];
+
+      WORKERS.forEach(w => {
+        const dist = parseFloat(calcDistance(targetTicket.lat, targetTicket.lng, w.coords[0], w.coords[1]));
+        if (dist < minDistance) {
+          minDistance = dist;
+          bestWorker = w;
+        }
+      });
+
+      dispatchSpecificUnit(bestWorker.id, bestWorker.name);
+    }
+
+    function dispatchSpecificUnit(unitId, officerName) {
+      playSiren();
+      const statusBadge = document.getElementById(`unitStatus${unitId}`);
+      if (statusBadge) {
+        statusBadge.innerText = "EN ROUTE 📡";
+        statusBadge.className = "neo-badge bg-rose-600 text-white font-black animate-pulse";
+      }
+      
+      const targetTicket = pendingTicketUnderAssignment || adminComplaints[0];
+      targetTicket.status = "Dispatched & Resolved";
+
+      const cardEl = document.getElementById(`card-${targetTicket.id.replace(/\//g, '-')}`);
+      if (cardEl) cardEl.classList.add('slide-out');
+
+      const dispatchPayload = {
+        id: targetTicket.id,
+        loc: targetTicket.loc,
+        lat: targetTicket.lat,
+        lng: targetTicket.lng,
+        officer: officerName
+      };
+
+      broadcastDispatchToBackend(dispatchPayload);
+      renderAdminDashboard();
+      drawAdminVehicleTrack(targetTicket.lat, targetTicket.lng, officerName, targetTicket.loc);
+    }
+
+    async function drawAdminVehicleTrack(destLat, destLng, officer, locName) {
+      if (adminVehicleMarker) adminMap.removeLayer(adminVehicleMarker);
+      if (adminRouteLine) adminMap.removeLayer(adminRouteLine);
+      if (adminMoveInt) clearInterval(adminMoveInt);
+
+      const isUjjain = destLat >= 23.0;
+      const hq = isUjjain ? MUNICIPAL_HQ["Ujjain"] : MUNICIPAL_HQ["Indore"];
+      const startLat = hq.coords[0];
+      const startLng = hq.coords[1];
+
+      let roadCoords = [];
+      try {
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${destLng},${destLat}?overview=full&geometries=geojson`;
+        const res = await fetch(osrmUrl);
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          const rawCoords = data.routes[0].geometry.coordinates;
+          roadCoords = rawCoords.map(c => [c[1], c[0]]);
+        }
+      } catch (err) {}
+
+      if (roadCoords.length === 0) {
+        const steps = 40;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const lat = startLat + (destLat - startLat) * t + Math.sin(t * Math.PI * 2) * 0.003;
+          const lng = startLng + (destLng - startLng) * t + Math.cos(t * Math.PI * 3) * 0.003;
+          roadCoords.push([lat, lng]);
+        }
+      }
+
+      adminRouteLine = L.polyline(roadCoords, {
+        color: '#000000',
+        weight: 5,
+        dashArray: '8, 8'
+      }).addTo(adminMap);
+
+      const truckIcon = L.divIcon({
+        className: 'custom-truck',
+        html: `<div style="background:#ffe17c; color:#000000; border:2.5px solid #000; box-shadow:4px 4px 0px 0px #000; border-radius:50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900;">🚜</div>`,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      });
+
+      adminVehicleMarker = L.marker(roadCoords[0], { icon: truckIcon }).addTo(adminMap);
+      adminVehicleMarker.bindPopup(`<b>${officer}</b><br>Dispatched from <b>${hq.name}</b><br>En route on real roads to ${locName}<br><span style="font-weight:bold;">Turn-by-Turn GPS Active</span>`).openPopup();
+      adminMap.fitBounds(adminRouteLine.getBounds().pad(0.3));
+
+      let step = 0;
+      adminMoveInt = setInterval(() => {
+        step++;
+        if (step < roadCoords.length) {
+          adminVehicleMarker.setLatLng(roadCoords[step]);
+        } else {
+          clearInterval(adminMoveInt);
+          adminVehicleMarker.bindPopup(`<b>${officer}</b><br>Arrived on-site at ${locName}<br><span style="font-weight:bold;">Resolution In Progress</span>`).openPopup();
+        }
+      }, 350);
+    }
+
+    function filterAdminTickets(filter) {
+      if (filter === 'all') {
+        renderAdminDashboard(adminComplaints);
+      } else if (filter === 'High') {
+        renderAdminDashboard(adminComplaints.filter(c => c.urgency === 'High'));
+      } else if (filter === 'Resolved') {
+        alert("24 Past municipal incidents resolved in the last 24-hour cycle.");
+      }
+    }
+
+    function dismissRadar() {
+      document.getElementById("radarBanner").classList.add("hidden");
+    }
+
+    function exportTicketsToCSV() {
+      let csv = "Docket_ID,Location,Department,Urgency,Issue,Status\n";
+      adminComplaints.forEach(c => {
+        csv += `"${c.id}","${c.loc}","${c.dept}","${c.urgency}","${c.issue.replace(/"/g, '""')}","${c.status}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `JanSetu_ICCC_Grievance_Report_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+    }
+
+    function toggleAiReportModal() {
+      const modal = document.getElementById("aiReportModal");
+      modal.classList.toggle("hidden");
+    }
+
+    async function generateAiPolicyReport() {
+      const btn = document.getElementById("genAiBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Generating Executive Report...`;
+      lucide.createIcons();
+
+      const summaryText = adminComplaints.map(c => `${c.loc} (${c.dept}): ${c.issue} [${c.urgency}]`).join("; ");
+
+      const prompt = `
+        You are the Smart City Municipal Commissioner AI Advisor for Indore and Ujjain.
+        Given these civic grievances: "${summaryText}".
+        
+        Generate a high-level executive report in strictly clean semantic HTML (no markdown, no backticks, no external CSS):
+        <h3>⚡ Executive Summary & Critical Ward Hotspots</h3>
+        <ul>
+          <li><b>High Risk Corridor:</b> Detail the most urgent issue and ward in Indore/Ujjain.</li>
+          <li><b>Public Safety Hazard:</b> Immediate hazard risk and citizen safety.</li>
+          <li><b>Inter-Department Synergy:</b> Immediate coordinated steps for water and electricity boards.</li>
+        </ul>
+        <h3>💰 Recommended Emergency Budget & Fleet Allocation</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Zone / Locality</th>
+              <th>Action Team Assigned</th>
+              <th>Recommended Emergency Fund</th>
+              <th>Resolution SLA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vijay Nagar (Indore)</td>
+              <td>Power Grid & Transformer Crew</td>
+              <td>₹4.5 Lakhs</td>
+              <td>Within 4 Hours</td>
+            </tr>
+            <tr>
+              <td>Freeganj (Ujjain)</td>
+              <td>Drainage Jetting & Suction Unit</td>
+              <td>₹2.8 Lakhs</td>
+              <td>Within 6 Hours</td>
+            </tr>
+            <tr>
+              <td>Mahakal Corridor (Ujjain)</td>
+              <td>Water Works Rapid Tankers</td>
+              <td>₹1.5 Lakhs</td>
+              <td>Immediate</td>
+            </tr>
+          </tbody>
+        </table>
+        Keep it sharp, formal, and authoritative for administrative leadership.
+      `;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 600, temperature: 0.2 }
+          })
+        });
+        const data = await res.json();
+        const htmlReport = data.candidates[0].content.parts[0].text.replace(/```html|```/g, "").trim();
+        document.getElementById("aiReportBox").innerHTML = htmlReport;
+      } catch(e) {
+        document.getElementById("aiReportBox").innerHTML = `<p class="text-rose-600 font-black">Advisory Generation Error: ${e.message}</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i> Generate Executive Ward Advisory`;
+        lucide.createIcons();
+      }
+    }
+
+    function handleIncomingComplaint(newTicket) {
+      // Check if ticket already exists
+      const exists = adminComplaints.some(c => c.id === newTicket.id);
+      if (!exists) {
+        adminComplaints.unshift(newTicket);
+      }
+      
+      pendingTicketUnderAssignment = newTicket;
+      updateWorkerDistancesForTicket(newTicket);
+      renderAdminDashboard();
+      adminMap.flyTo([newTicket.lat, newTicket.lng], 14, { duration: 1.5 });
+      
+      // SOUND BEEP ALERT
+      playSiren();
+
+      // Show radar banner at top of Left Panel
+      const radar = document.getElementById("radarBanner");
+      radar.classList.remove("hidden");
+      document.getElementById("radarTitle").innerText = `🚨 New Incident: ${newTicket.loc} (${newTicket.id})`;
+      document.getElementById("radarDetails").innerText = `Assigned to: ${newTicket.dept} | Issue: "${newTicket.issue}"`;
+      
+      scrollLeftPanelTo('radarBanner');
+    }
+
+    function scrollLeftPanelTo(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function fitAllAdminMarkers() {
+      if (mapMarkers.length > 0) {
+        const group = new L.featureGroup(mapMarkers);
+        adminMap.fitBounds(group.getBounds().pad(0.2));
+      }
+    }
+
+    // 10. CITIZEN FOOTFALL WALKING SIMULATION
+    function initCrowdWalkingCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight || 96;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const numPeople = 22;
+      const people = [];
+
+      for (let i = 0; i < numPeople; i++) {
+        const direction = Math.random() > 0.5 ? 1 : -1;
+        const speed = (0.5 + Math.random() * 0.9) * direction;
+        const scale = 0.65 + Math.random() * 0.5;
+        people.push({
+          x: Math.random() * canvas.width,
+          speed: speed,
+          scale: scale,
+          phase: Math.random() * Math.PI * 2,
+          stepFreq: (Math.abs(speed) * 0.08) + 0.04,
+          height: 38 * scale,
+          hasBag: Math.random() > 0.6,
+          color: Math.random() > 0.3 ? '#000000' : '#171e19'
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const groundY = canvas.height - 10;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(canvas.width, groundY);
+        ctx.stroke();
+
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = '#000000';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 4);
+        ctx.lineTo(canvas.width, groundY + 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        people.forEach(p => {
+          p.x += p.speed;
+          if (p.x < -30) p.x = canvas.width + 30;
+          if (p.x > canvas.width + 30) p.x = -30;
+          p.phase += p.stepFreq;
+
+          const bounce = Math.abs(Math.sin(p.phase)) * 2.5 * p.scale;
+          const hipY = groundY - (p.height * 0.5) - bounce;
+          const shoulderY = groundY - p.height - bounce;
+          const headY = shoulderY - (7 * p.scale);
+
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.5 * p.scale;
+          ctx.lineCap = 'round';
+
+          ctx.beginPath();
+          ctx.arc(p.x, headY, 4.5 * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(p.x, shoulderY);
+          ctx.lineTo(p.x, hipY);
+          ctx.stroke();
+
+          const legSwing = Math.sin(p.phase) * (14 * p.scale);
+          ctx.beginPath();
+          ctx.moveTo(p.x, hipY);
+          ctx.lineTo(p.x + legSwing, groundY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(p.x, hipY);
+          ctx.lineTo(p.x - legSwing, groundY);
+          ctx.stroke();
+
+          const armSwing = Math.sin(p.phase + Math.PI) * (10 * p.scale);
+          ctx.beginPath();
+          ctx.moveTo(p.x, shoulderY + 2);
+          ctx.lineTo(p.x + armSwing, shoulderY + (14 * p.scale));
+          ctx.stroke();
+
+          if (p.hasBag) {
+            ctx.fillRect(p.x - (p.speed > 0 ? 5 : -1), shoulderY + 4, 4 * p.scale, 7 * p.scale);
+          }
+        });
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // 11. FLUID PARTICLES BACKGROUND ENGINE
+    function initFluidParticles() {
+      const canvas = document.getElementById("fluidParticleCanvas");
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d", { alpha: true });
+      if (!ctx) return;
+
+      const particleDensity = 130;
+      const particleSize = 1.3;
+      const maxBlastRadius = 260;
+      const hoverDelay = 100;
+      const interactionDistance = 14;
+
+      let particles = [];
+      const mouse = { x: 0, y: 0, prevX: 0, prevY: 0 };
+      const blast = { active: false, x: 0, y: 0, radius: 0, maxRadius: maxBlastRadius };
+      let hoverTimer = null;
+
+      class Particle {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.baseX = x;
+          this.baseY = y;
+          this.size = Math.random() * particleSize + 0.6;
+          this.density = Math.random() * 3 + 1;
+          this.color = Math.random() > 0.4 ? "#ffe17c" : "#71877c";
+          this.vx = 0;
+          this.vy = 0;
+          this.friction = 0.9 - 0.01 * this.density;
+        }
+
+        draw() {
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.vx *= this.friction;
+          this.vy *= this.friction;
+
+          const dx = mouse.x - this.x;
+          const dy = mouse.y - this.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < interactionDistance) {
+            const forceDirectionX = dx / distance;
+            const forceDirectionY = dy / distance;
+            const force = (interactionDistance - distance) / interactionDistance;
+
+            this.x -= forceDirectionX * force * this.density * 0.6;
+            this.y -= forceDirectionY * force * this.density * 0.6;
+            this.color = "#ffffff";
+          } else {
+            if (this.x !== this.baseX) {
+              const dxx = this.x - this.baseX;
+              this.x -= dxx / 20;
+            }
+            if (this.y !== this.baseY) {
+              const dyy = this.y - this.baseY;
+              this.y -= dyy / 20;
+            }
+            this.color = Math.random() > 0.4 ? "#ffe17c" : "#71877c";
+          }
+
+          if (blast.active) {
+            const blastDx = this.x - blast.x;
+            const blastDy = this.y - blast.y;
+            const blastDistance = Math.sqrt(blastDx * blastDx + blastDy * blastDy);
+
+            if (blastDistance < blast.radius) {
+              const blastForceX = blastDx / (blastDistance || 1);
+              const blastForceY = blastDy / (blastDistance || 1);
+              const blastForce = (blast.radius - blastDistance) / blast.radius;
+
+              this.vx += blastForceX * blastForce * 15;
+              this.vy += blastForceY * blastForce * 15;
+
+              const intensity = Math.min(255, Math.floor(255 - blastDistance));
+              this.color = `rgba(${intensity}, 225, 124, 0.85)`;
+            }
+          }
+
+          this.draw();
+        }
+      }
+
+      function resize() {
+        const pixelRatio = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * pixelRatio;
+        canvas.height = window.innerHeight * pixelRatio;
+        canvas.style.width = `${window.innerWidth}px`;
+        canvas.style.height = `${window.innerHeight}px`;
+        ctx.scale(pixelRatio, pixelRatio);
+        initParticlesList();
+      }
+
+      function initParticlesList() {
+        particles = [];
+        const count = Math.floor((window.innerWidth * window.innerHeight) / (particleDensity * 8));
+        for (let i = 0; i < count; i++) {
+          const x = Math.random() * window.innerWidth;
+          const y = Math.random() * window.innerHeight;
+          particles.push(new Particle(x, y));
+        }
+      }
+
+      function triggerBlast(x, y) {
+        blast.active = true;
+        blast.x = x;
+        blast.y = y;
+        blast.radius = 0;
+        blast.maxRadius = maxBlastRadius;
+
+        const startTime = performance.now();
+        const duration = 300;
+
+        function expandBlast(timestamp) {
+          const elapsed = timestamp - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const easedProgress = progress * (2 - progress);
+          blast.radius = easedProgress * blast.maxRadius;
+
+          if (progress < 1) {
+            requestAnimationFrame(expandBlast);
+          } else {
+            setTimeout(() => {
+              blast.active = false;
+            }, 100);
+          }
+        }
+        requestAnimationFrame(expandBlast);
+
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
+      }
+
+      let lastMoveTime = 0;
+      window.addEventListener("mousemove", (e) => {
+        const now = performance.now();
+        if (now - lastMoveTime < 10) return;
+        lastMoveTime = now;
+
+        const prevX = mouse.x;
+        const prevY = mouse.y;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.prevX = prevX;
+        mouse.prevY = prevY;
+
+        const dx = mouse.x - prevX;
+        const dy = mouse.y - prevY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 5) {
+          if (hoverTimer === null) {
+            hoverTimer = setTimeout(() => {
+              triggerBlast(e.clientX, e.clientY);
+            }, hoverDelay);
+          }
+        } else {
+          if (hoverTimer) {
+            clearTimeout(hoverTimer);
+            hoverTimer = null;
+          }
+        }
+      });
+
+      window.addEventListener("click", (e) => {
+        triggerBlast(e.clientX, e.clientY);
+      });
+
+      function animate() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        particles.forEach(p => p.update());
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      animate();
+    }
+
+    // Initialize all components
+    renderAdminHq();
+    setupAdminGeofences();
+    setupAdminResponseRings();
+    loadAdminComplaints();
+    initFluidParticles();
+    initCrowdWalkingCanvas('crowdCanvas');
+    lucide.createIcons();
+  </script>
+</body>
+</html>

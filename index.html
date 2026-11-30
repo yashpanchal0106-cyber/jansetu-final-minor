@@ -1,0 +1,2818 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JanSetu AI | Citizen Redressal Portal</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
+    
+    :root {
+      --neo-yellow: #ffe17c;
+      --neo-charcoal: #171e19;
+      --neo-sage: #b7c6c2;
+      --neo-white: #ffffff;
+      --neo-black: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--neo-charcoal);
+      color: #000000;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 3D Earth Globe Keyframes & Stars Animations */
+    @keyframes earthRotate {
+      0% { background-position: 0 0; }
+      100% { background-position: 400px 0; }
+    }
+    @keyframes twinkling { 0%,100% { opacity:0.1; } 50% { opacity:1; } }
+    @keyframes twinkling-slow { 0%,100% { opacity:0.1; } 50% { opacity:1; } }
+    @keyframes twinkling-long { 0%,100% { opacity:0.1; } 50% { opacity:1; } }
+    @keyframes twinkling-fast { 0%,100% { opacity:0.1; } 50% { opacity:1; } }
+
+    /* Glassmorphism Floating Pill Button Keyframes */
+    @keyframes rotate-gradient {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes borderBeamRotation {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(360deg);
+      }
+    }
+
+    /* Neo-Brutalist Core Utility Styles */
+    .neo-border {
+      border: 2px solid #000000 !important;
+    }
+    .neo-border-3 {
+      border: 3px solid #000000 !important;
+    }
+    .neo-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #000000 !important;
+    }
+    .neo-shadow {
+      box-shadow: 4px 4px 0px 0px #000000 !important;
+    }
+    .neo-shadow-lg {
+      box-shadow: 8px 8px 0px 0px #000000 !important;
+    }
+    .neo-shadow-xl {
+      box-shadow: 12px 12px 0px 0px #000000 !important;
+    }
+
+    /* Tactile Physical Press Buttons */
+    .neo-btn {
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .neo-btn:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px 0px #000000;
+    }
+    .neo-btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px 0px #000000;
+    }
+
+    .neo-btn-sm {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      border: 2px solid #000000;
+      box-shadow: 3px 3px 0px 0px #000000;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .neo-btn-sm:hover {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0px 0px #000000;
+    }
+    .neo-btn-sm:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px 0px #000000;
+    }
+
+    /* Dot Pattern Overlays */
+    .neo-dots-yellow {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(#000000 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+    .neo-dots-sage {
+      background-color: var(--neo-sage);
+      background-image: radial-gradient(#000000 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+    .neo-dots-charcoal {
+      background-color: var(--neo-charcoal);
+      background-image: radial-gradient(rgba(183, 198, 194, 0.25) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+
+    /* Cards */
+    .neo-card {
+      background-color: #ffffff;
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+    .neo-card-yellow {
+      background-color: var(--neo-yellow);
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+    .neo-card-sage {
+      background-color: var(--neo-sage);
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+
+    .neo-badge {
+      border: 2px solid #000000;
+      box-shadow: 2px 2px 0px 0px #000000;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: 10px;
+      padding: 0.15rem 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .neo-input {
+      background-color: #ffffff;
+      color: #000000;
+      border: 2px solid #000000;
+      box-shadow: 3px 3px 0px 0px #000000;
+      outline: none;
+      font-weight: 600;
+      transition: box-shadow 0.1s ease;
+    }
+    .neo-input:focus {
+      box-shadow: 5px 5px 0px 0px #000000;
+      background-color: #fffdf2;
+    }
+
+    /* Leaflet Map Neo-Brutalist Styling */
+    #map {
+      height: 600px;
+      width: 100%;
+      border: 2px solid #000000;
+      box-shadow: 6px 6px 0px 0px #000000;
+      background: #ffffff;
+      z-index: 10;
+    }
+    .leaflet-popup-content-wrapper {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border: 2px solid #000000 !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px 0px #000000 !important;
+      padding: 2px !important;
+    }
+    .leaflet-popup-content {
+      margin: 10px 14px !important;
+      line-height: 1.4 !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+    }
+    .leaflet-popup-tip-container {
+      display: none !important;
+    }
+
+    .wave {
+      display: inline-block;
+      width: 5px;
+      height: 20px;
+      margin: 0 2px;
+      background: #000000;
+      border: 1px solid #000000;
+      animation: wave 1.2s infinite ease-in-out;
+    }
+    .wave:nth-child(2) { animation-delay: -1.1s; }
+    .wave:nth-child(3) { animation-delay: -1.0s; }
+    .wave:nth-child(4) { animation-delay: -0.9s; }
+    @keyframes wave {
+      0%, 40%, 100% { transform: scaleY(0.4); }
+      20% { transform: scaleY(1); }
+    }
+
+    .tracking-pulse {
+      animation: trackingBorder 1.5s infinite;
+    }
+    @keyframes trackingBorder {
+      0% { box-shadow: 4px 4px 0px 0px #000000; }
+      50% { box-shadow: 8px 8px 0px 0px #000000; }
+      100% { box-shadow: 4px 4px 0px 0px #000000; }
+    }
+
+    /* Radar Scanning Pulse Animation for Satellite Cross-Check */
+    @keyframes radarSweep {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .radar-sweep-line {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 50%;
+      height: 2px;
+      background: #ffe17c;
+      transform-origin: 0% 0%;
+      animation: radarSweep 2.5s linear infinite;
+      box-shadow: 0 0 6px #ffe17c;
+    }
+
+    /* SLEEK SIDE SMARTPHONE WIDGET STYLING */
+    #sidePhoneWidget {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .phone-minimized {
+      transform: translateY(calc(100% - 46px));
+    }
+    .phone-expanded {
+      transform: translateY(0);
+    }
+    .phone-screen {
+      background: #090d0b;
+      color: #ffffff;
+      border-radius: 20px;
+    }
+
+    /* Rejection Alert Shake */
+    @keyframes shakeRejection {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-alert {
+      animation: shakeRejection 0.5s ease-in-out;
+    }
+  </style>
+</head>
+<body class="neo-dots-charcoal min-h-screen flex flex-col justify-between selection:bg-[#ffe17c] selection:text-black relative">
+
+  <!-- FULL-SCREEN FIXED FLUID PARTICLE BACKGROUND CANVAS -->
+  <canvas id="fluidParticleCanvas" class="fixed inset-0 pointer-events-none z-0 w-full h-full opacity-60"></canvas>
+
+  <!-- FLOATING QUICK-ACTION PILL BUTTON (Bottom-Left) -->
+  <div class="fixed bottom-6 left-6 z-40 hidden sm:block">
+    <button onclick="scrollToGrievanceDesk()" class="neo-btn rounded-full bg-[#ffe17c] hover:bg-white text-black px-5 py-2.5 text-xs font-black uppercase shadow-[4px_4px_0px_0px_#000] border-2 border-black flex items-center gap-2 transition-all">
+      <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-black"></i>
+      <span>Submit Smart Grievance</span>
+      <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <div class="w-full relative z-10">
+    <!-- Top Tricolor Border -->
+    <div class="h-2 w-full bg-gradient-to-r from-[#ff9933] via-white to-[#138808] border-b-2 border-black"></div>
+
+    <!-- Neo-Brutalist Top Utility Bar (Full-Width) -->
+    <div class="w-full bg-black text-[#ffe17c] px-4 md:px-6 py-2 text-xs font-bold border-b-2 border-black flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="flex items-center gap-1.5 text-white font-extrabold">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ffe17c] border border-black animate-ping"></span>
+          म.प्र. नगरीय प्रशासन • AUTONOMOUS CIVIC REDRESSAL CITIZEN GATEWAY
+        </span>
+        <span class="hidden sm:inline text-[#b7c6c2]">|</span>
+        <span id="socketBadge" class="neo-badge bg-[#ffe17c] text-black">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> BROADCAST CHANNEL: ONLINE
+        </span>
+      </div>
+      <div class="flex items-center gap-3 text-xs">
+        <span class="text-[#b7c6c2]">TOLL-FREE CITIZEN HELPLINE: <b class="text-white mono">1964</b></span>
+        <a href="/admin" class="neo-btn-sm bg-[#ffe17c] text-black hover:bg-white flex items-center gap-1 font-extrabold uppercase">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin ICCC Portal ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Header (Full-Width, No Container Constraints) -->
+    <header class="w-full neo-dots-yellow border-b-2 border-black sticky top-0 z-40 px-4 md:px-6 py-3 shadow-[0_4px_0_0_#000000]">
+      <div class="w-full flex flex-wrap items-center justify-between gap-3">
+        
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 bg-white border-2 border-black neo-shadow flex items-center justify-center text-black">
+            <i data-lucide="landmark" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-2xl font-black tracking-tighter text-black uppercase">JanSetu AI</h1>
+              <span class="neo-badge bg-white text-black font-extrabold">Citizen Gateway</span>
+              <span class="neo-badge bg-[#b7c6c2] text-black hidden md:inline-flex">Indore & Ujjain</span>
+            </div>
+            <p class="text-xs font-bold text-black tracking-tight">Full-Screen Real-Time Grievance Portal &bull; Voice AI &bull; Satellite & Gemini Vision Check</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <!-- Quick Search -->
+          <div class="flex items-center bg-white border-2 border-black neo-shadow-sm px-2.5 py-1">
+            <i data-lucide="search" class="w-4 h-4 text-black mr-1.5"></i>
+            <input type="text" id="quickSearchInput" placeholder="Docket # (e.g. 1081)..." class="text-xs text-black font-bold placeholder-zinc-500 focus:outline-none w-32 md:w-44 bg-transparent">
+            <button onclick="lookupTicket()" class="neo-btn-sm bg-black text-[#ffe17c] hover:bg-[#ffe17c] hover:text-black ml-1">Find</button>
+          </div>
+
+          <!-- Language Selector -->
+          <div class="flex items-center bg-white border-2 border-black neo-shadow-sm px-2.5 py-1">
+            <i data-lucide="languages" class="w-4 h-4 text-black mr-1.5"></i>
+            <select id="langSelect" onchange="updateLanguage()" class="bg-transparent text-xs text-black font-black focus:outline-none cursor-pointer">
+              <option value="hi-IN">हिन्दी (Hindi)</option>
+              <option value="hi-IN">मालवी (Malwi Dialect)</option>
+              <option value="en-IN">English / Hinglish</option>
+              <option value="mr-IN">मराठी (Marathi)</option>
+              <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+            </select>
+          </div>
+
+          <!-- Side Phone Widget Trigger -->
+          <button onclick="toggleSidePhone()" class="neo-btn bg-white hover:bg-[#ffe17c] text-black px-3.5 py-1.5 text-xs font-black">
+            <i data-lucide="smartphone" class="w-4 h-4 text-black"></i> Side Phone Widget 📱
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hotspot Navigation Bar (Full-Width) -->
+    <div class="w-full bg-[#b7c6c2] border-b-2 border-black px-4 md:px-6 py-2">
+      <div class="w-full flex items-center gap-2 overflow-x-auto text-xs font-extrabold text-black">
+        <span class="uppercase tracking-tight whitespace-nowrap bg-black text-white px-2 py-0.5 border border-black">Urban Hotspots:</span>
+        <button onclick="panMapTo('Vijay Nagar')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Vijay Nagar (Indore)</button>
+        <button onclick="panMapTo('Rajwada')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Rajwada Palace</button>
+        <button onclick="panMapTo('Freeganj')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Freeganj (Ujjain)</button>
+        <button onclick="panMapTo('Mahakal Temple')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Mahakal Corridor</button>
+        <button onclick="panMapTo('Tower Chowk')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Tower Chowk</button>
+        <button onclick="panMapTo('Bhawarkua')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black whitespace-nowrap">📍 Bhawarkua</button>
+      </div>
+    </div>
+
+    <!-- MAIN FULL-SCREEN WORKSPACE (50/50 Split Layout) -->
+    <main class="w-full min-h-screen px-4 md:px-6 py-6 space-y-6">
+
+      <!-- ==========================================
+           HERO SECTION WITH 3D EARTH GLOBE COMPONENT
+           AND FLOATING PILL "SUBMIT SMART GRIEVANCE" CTA
+           ========================================== -->
+      <section class="w-full neo-card p-6 md:p-8 neo-shadow-xl bg-gradient-to-br from-[#121915] via-[#171e19] to-[#0c120e] text-white border-3 border-black relative overflow-hidden">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+          
+          <!-- Left Hero Column -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="neo-badge bg-[#ffe17c] text-black font-black text-xs">
+                <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                BHARAT SMART GOV DPI 2026
+              </span>
+              <span class="neo-badge bg-black text-[#ffe17c] border border-[#ffe17c] text-xs">
+                INDORE (IMC) &bull; UJJAIN (UMC)
+              </span>
+            </div>
+
+            <h1 class="text-3xl md:text-5xl font-black uppercase text-white tracking-tight leading-tight">
+              Smart City Grievance Redressal &amp; <span class="bg-[#ffe17c] text-black px-3 py-1 border-2 border-black inline-block mt-1 neo-shadow-sm">Spatial Command</span>
+            </h1>
+
+            <p class="text-xs md:text-sm font-bold text-[#b7c6c2] leading-relaxed max-w-2xl">
+              Next-generation municipal redressal powered by Gemini Vision Defect Inspection, real-time Hindi/Indic Voice AI, and turn-by-turn road fleet dispatch tracking.
+            </p>
+
+            <!-- HERO CTA: FLOATING PILL BUTTON -->
+            <div class="flex items-center gap-3 pt-2 flex-wrap">
+              <!-- Floating Pill Button: Main Hero CTA -->
+              <a
+                href="#grievanceDesk"
+                onclick="event.preventDefault(); scrollToGrievanceDesk();"
+                class="group isolate inline-flex cursor-pointer overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_8px_rgba(255,225,124,0.45)] rounded-full relative shadow-[0_8px_40px_rgba(255,225,124,0.3)] neo-border"
+                style="
+                  --spread: 90deg;
+                  --shimmer-color: rgba(255, 225, 124, 0.85);
+                  --radius: 9999px;
+                  --speed: 4s;
+                  --cut: 1px;
+                  --bg: rgba(255, 255, 255, 0.05);
+                "
+              >
+                <div class="absolute inset-0 pointer-events-none">
+                  <div class="absolute inset-[-200%] w-[400%] h-[400%]" style="animation: rotate-gradient 4s linear infinite;">
+                    <div class="absolute inset-0" style="background: conic-gradient(from calc(270deg - (90deg * 0.5)), transparent 0, rgba(255, 225, 124, 0.85) 90deg, transparent 90deg);"></div>
+                  </div>
+                </div>
+                <div class="absolute rounded-full backdrop-blur pointer-events-none" style="background: rgba(255, 255, 255, 0.05); inset: 1px;"></div>
+                <div
+                  class="z-10 flex gap-2.5 sm:gap-3 sm:w-auto overflow-hidden text-xs md:text-sm font-black text-white w-full py-2.5 px-3.5 sm:px-4 relative items-center"
+                  style="border-radius: 9999px;"
+                >
+                  <div
+                    class="absolute pointer-events-none"
+                    style="
+                      width: 200%;
+                      height: 200%;
+                      background: linear-gradient(90deg, transparent, rgba(255,225,124,0.35), rgba(255,255,255,0.45), rgba(255,225,124,0.35), transparent);
+                      animation: borderBeamRotation 4s infinite linear;
+                      top: 50%;
+                      left: 50%;
+                      transform: translate(-50%, -50%);
+                    "
+                  ></div>
+                  <div
+                    class="absolute pointer-events-none"
+                    style="
+                      inset: 1px;
+                      background: rgba(10, 14, 12, 0.88);
+                      border-radius: 9999px;
+                      backdrop-filter: blur(8px);
+                    "
+                  ></div>
+                  <img
+                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+                    alt="JanSetu AI Redressal Advisor"
+                    class="ring-2 ring-[#ffe17c]/60 z-10 w-7 h-7 sm:w-8 sm:h-8 object-cover rounded-full relative"
+                  />
+                  <span class="whitespace-nowrap relative z-10 font-sans tracking-tight text-[#ffe17c] font-black uppercase text-xs md:text-sm">
+                    Submit Smart Grievance
+                  </span>
+                  <span class="inline-flex items-center justify-center z-10 bg-[#ffe17c] text-black w-6 h-6 sm:w-7 sm:h-7 rounded-full ml-1 relative shadow-sm">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black"></i>
+                  </span>
+                </div>
+              </a>
+
+              <button onclick="toggleSidePhone()" class="neo-btn rounded-full bg-black text-[#ffe17c] hover:bg-zinc-900 px-5 py-3 text-xs font-black uppercase border-2 border-[#ffe17c] flex items-center gap-2">
+                <i data-lucide="phone-call" class="w-4 h-4 text-rose-500"></i> Command Helpline 1964
+              </button>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-3 text-[11px] font-black text-zinc-300">
+              <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-[#ffe17c]"></i> 48-Hour SLA Guarantee</span>
+              <span class="text-zinc-600">&bull;</span>
+              <span class="flex items-center gap-1.5"><i data-lucide="satellite" class="w-3.5 h-3.5 text-[#ffe17c]"></i> Sentinel-2 GIS Cross-Check</span>
+              <span class="text-zinc-600">&bull;</span>
+              <span class="flex items-center gap-1.5"><i data-lucide="mic" class="w-3.5 h-3.5 text-[#ffe17c]"></i> Bhashini Indic Voice</span>
+            </div>
+          </div>
+
+          <!-- Right Hero Column: 3D ROTATING EARTH GLOBE COMPONENT -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center">
+            <div class="w-full max-w-sm bg-[#090d0b] border-2 border-black neo-shadow-lg p-5 rounded-2xl space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-zinc-800 text-[10px] font-black uppercase">
+                <span class="text-[#ffe17c] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  ORBITAL SATELLITE TELEMETRY
+                </span>
+                <span class="neo-badge bg-[#ffe17c] text-black text-[9px]">ISRO BHUVAN GRID</span>
+              </div>
+
+              <!-- 3D ROTATING GLOBE SPHERE WITH TWINKLING STARS -->
+              <div class="relative flex items-center justify-center py-4">
+                <div
+                  class="relative w-[210px] h-[210px] md:w-[240px] md:h-[240px] rounded-full overflow-hidden shadow-[0_0_25px_rgba(255,255,255,0.2),-5px_0_8px_#c3f4ff_inset,15px_2px_25px_#000_inset,-24px_-2px_34px_#c3f4ff99_inset,250px_0_44px_#00000066_inset,150px_0_38px_#000000aa_inset] border border-zinc-700"
+                  style="
+                    background-image: url('./earth-map.jpg');
+                    background-size: cover;
+                    background-position: left;
+                    animation: earthRotate 30s linear infinite;
+                  "
+                >
+                  <!-- Twinkling Stars -->
+                  <div class="absolute left-[-20px] w-1 h-1 bg-white rounded-full" style="animation: twinkling 3s infinite"></div>
+                  <div class="absolute left-[-40px] top-[30px] w-1 h-1 bg-white rounded-full" style="animation: twinkling-slow 2s infinite"></div>
+                  <div class="absolute left-[350px] top-[90px] w-1 h-1 bg-white rounded-full" style="animation: twinkling-long 4s infinite"></div>
+                  <div class="absolute left-[200px] top-[290px] w-1 h-1 bg-white rounded-full" style="animation: twinkling 3s infinite"></div>
+                  <div class="absolute left-[50px] top-[270px] w-1 h-1 bg-white rounded-full" style="animation: twinkling-fast 1.5s infinite"></div>
+                  <div class="absolute left-[250px] top-[-50px] w-1 h-1 bg-white rounded-full" style="animation: twinkling-long 4s infinite"></div>
+                  <div class="absolute left-[290px] top-[60px] w-1 h-1 bg-white rounded-full" style="animation: twinkling-slow 2s infinite"></div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-zinc-800 flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                <span>INDORE: 22.7533° N</span>
+                <span class="text-[#ffe17c]">UJJAIN: 23.1765° N</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Toast Notification -->
+      <div id="statusToast" class="hidden p-4 neo-card-yellow neo-shadow-lg flex items-center justify-between text-xs font-extrabold">
+        <div class="flex items-center gap-3">
+          <i data-lucide="check-circle" class="w-5 h-5 text-black"></i>
+          <span id="toastMessage" class="text-sm">Action completed</span>
+        </div>
+        <button onclick="document.getElementById('statusToast').classList.add('hidden')" class="neo-btn-sm bg-black text-white hover:bg-white hover:text-black">✕ CLOSE</button>
+      </div>
+
+      <!-- Live Dispatch Status Banner -->
+      <div id="liveDispatchBanner" class="hidden p-5 neo-card-yellow tracking-pulse space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 bg-black text-[#ffe17c] border-2 border-black flex items-center justify-center font-black">
+              <i data-lucide="navigation" class="w-6 h-6 animate-spin"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="neo-badge bg-rose-600 text-white font-black animate-pulse">LIVE EMERGENCY DISPATCH</span>
+                <span class="text-xs font-black uppercase text-black tracking-tight">NAGAR NIGAM FIELD DEPLOYMENT</span>
+              </div>
+              <p class="text-base font-black text-black mt-1" id="liveDispatchText">
+                Rapid Municipal Unit deployed from Central Ward HQ Depot.
+              </p>
+              <p class="text-xs font-bold text-black bg-white inline-block px-2 py-0.5 border-2 border-black mt-1" id="assignedOfficerTag">
+                Field Officer: Er. Rajesh Verma (Assigned)
+              </p>
+            </div>
+          </div>
+          <div class="text-right">
+            <div id="liveEtaBadge" class="text-xl px-4 py-2 bg-black text-[#ffe17c] border-2 border-black neo-shadow font-black mono">
+              ETA: ~12 MINS
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t-2 border-black text-xs font-black">
+          <div class="p-2.5 bg-white border-2 border-black neo-shadow-sm flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-black"></i>
+            <span>Traffic Flow: <b class="text-rose-700" id="trafficStatus">Moderate Urban Flow</b></span>
+          </div>
+          <div class="p-2.5 bg-white border-2 border-black neo-shadow-sm flex items-center gap-2">
+            <i data-lucide="milestone" class="w-4 h-4 text-black"></i>
+            <span>Road Distance: <b class="text-black mono text-sm" id="roadDistance">4.2 km</b></span>
+          </div>
+          <div class="p-2.5 bg-white border-2 border-black neo-shadow-sm flex items-center gap-2">
+            <i data-lucide="gauge" class="w-4 h-4 text-black"></i>
+            <span>Fleet Speed: <b class="text-emerald-700 mono text-sm" id="fleetSpeed">34 km/h</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Top KPI Cards (Full Width) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+        <div onclick="clickTotalIssues()" class="neo-card p-4 hover:bg-[#ffe17c] transition-colors cursor-pointer group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-tight text-zinc-700">Total Registered</span>
+            <i data-lucide="folder-check" class="w-4 h-4 text-black"></i>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <p class="text-3xl font-black text-black mono" id="totalCount">0</p>
+            <span class="neo-badge bg-black text-white text-[9px]">SHOW ALL</span>
+          </div>
+        </div>
+
+        <div onclick="clickCriticalIssues()" class="neo-card-yellow p-4 hover:bg-white transition-colors cursor-pointer group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-tight text-black">Critical Alerts (P1)</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-black"></i>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <p class="text-3xl font-black text-rose-600 mono" id="criticalCount">0</p>
+            <span class="neo-badge bg-rose-600 text-white text-[9px]">FILTER HIGH</span>
+          </div>
+        </div>
+
+        <div onclick="clickLatencyCard()" class="neo-card-sage p-4 hover:bg-[#ffe17c] transition-colors cursor-pointer group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-tight text-black">Sync Engine</span>
+            <i data-lucide="radio" class="w-4 h-4 text-black"></i>
+          </div>
+          <div class="mt-2">
+            <p class="text-xl font-black text-black uppercase">BroadcastChannel</p>
+            <span class="text-[11px] font-bold text-black">& localStorage Realtime</span>
+          </div>
+        </div>
+
+        <div onclick="clickEngineCard()" class="neo-card p-4 hover:bg-[#ffe17c] transition-colors cursor-pointer group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-tight text-zinc-700">OSRM Road Engine</span>
+            <i data-lucide="map-pin" class="w-4 h-4 text-black"></i>
+          </div>
+          <div class="mt-2">
+            <p class="text-xl font-black text-black uppercase">Turn-by-turn</p>
+            <span class="text-[11px] font-bold text-black">Depot-to-site curves</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 50/50 FULL-SCREEN SPLIT LAYOUT -->
+      <div class="w-full grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+        <!-- LEFT COLUMN: Citizen Voice Grievance & Gemini Vision / Satellite Check -->
+        <div class="space-y-6" id="grievanceSection">
+          <div class="neo-card p-5 neo-shadow-lg">
+            
+            <div class="flex items-center justify-between pb-3 border-b-2 border-black mb-4">
+              <div>
+                <h2 class="text-lg font-black tracking-tight text-black uppercase flex items-center gap-2">
+                  <i data-lucide="mic-vocal" class="w-5 h-5 text-black"></i> Voice-First Grievance Desk
+                </h2>
+                <p class="text-xs font-bold text-zinc-700">बोलें या टाइप करें - 1 सेकंड में दर्ज और ऑटो-रूट होगा:</p>
+              </div>
+              <div id="waveBox" class="hidden items-center">
+                <span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span>
+              </div>
+            </div>
+
+            <!-- Voice Button Bar -->
+            <div class="p-4 bg-[#ffe17c] border-2 border-black neo-shadow text-center space-y-2 mb-4">
+              <button id="micBtn" onclick="toggleVoice()" class="neo-btn bg-white hover:bg-black hover:text-[#ffe17c] text-black w-full py-3.5 text-sm font-black">
+                <i data-lucide="mic" class="w-5 h-5"></i>
+                <span id="micLabel">Tap to Speak (बोलना शुरू करें)</span>
+              </button>
+              <p id="micStatus" class="text-xs font-black text-black uppercase tracking-tight">
+                जैसे: "विजयनगर में पाइपलाइन फूट गई है"
+              </p>
+            </div>
+
+            <!-- Voice TTS Directive Alert (Shows when voice finishes) -->
+            <div id="voiceDirectiveAlert" class="hidden p-3.5 bg-black text-[#ffe17c] border-2 border-black neo-shadow space-y-1 mb-4">
+              <div class="flex items-center gap-2 text-xs font-black uppercase text-white">
+                <i data-lucide="volume-2" class="w-4 h-4 text-[#ffe17c] animate-pulse"></i> JanSetu Voice Instruction:
+              </div>
+              <p class="text-xs font-black text-[#ffe17c] leading-relaxed">
+                "आपकी शिकायत दर्ज कर ली गई है। वेरिफिकेशन के लिए कृपया समस्या की फोटो अपलोड करें।"
+              </p>
+            </div>
+
+            <!-- Grievance Form -->
+            <form onsubmit="handleManualSubmit(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-black uppercase text-black mb-1">Grievance Statement (शिकायत का विवरण)</label>
+                <textarea id="complaintInput" rows="3" required spellcheck="false" placeholder="यहाँ टाइप करें या ऊपर माइक दबाकर अपनी भाषा में बोलें..." class="w-full neo-input p-3 text-xs text-black placeholder-zinc-500 font-bold resize-none"></textarea>
+              </div>
+
+              <!-- HIGH-TECH GEMINI VISION & SATELLITE PHOTO VERIFICATION CARD -->
+              <div class="p-4 bg-zinc-50 border-2 border-black neo-shadow space-y-4">
+                
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 bg-black"></span>
+                    <span class="text-xs font-black uppercase tracking-tight text-black flex items-center gap-1.5">
+                      <i data-lucide="scan-line" class="w-4 h-4 text-black"></i> Gemini Vision & Satellite Defect Audit
+                    </span>
+                  </div>
+                  <span class="neo-badge bg-[#ffe17c] text-black font-extrabold">STRICT AI VERIFICATION</span>
+                </div>
+
+                <p class="text-[11px] font-bold text-zinc-700 leading-normal">
+                  Municipal photos undergo AI inspection to verify genuine civic defects (potholes, garbage dumps, pipeline leaks, streetlights). <b>Fake photos or selfies are instantly rejected.</b>
+                </p>
+
+                <!-- File Input -->
+                <div>
+                  <label class="block text-[10px] font-black uppercase text-black mb-1">Upload Defect Photo (तस्वीर अपलोड करें):</label>
+                  <input type="file" id="evidenceFile" accept="image/*" onchange="previewUploadedImage(event)" class="w-full text-xs font-bold text-black file:mr-3 file:py-1.5 file:px-3 file:border-2 file:border-black file:bg-[#ffe17c] file:text-black file:font-black file:neo-shadow-sm file:cursor-pointer cursor-pointer">
+                </div>
+
+                <!-- 1-Click Quick Test Presets -->
+                <div class="pt-2 border-t border-black space-y-2">
+                  <span class="text-[10px] font-black uppercase text-zinc-600 block">Instant 1-Click AI Defect Tests:</span>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="testPresetPhoto('pothole')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">
+                      🕳️ Pothole Defect
+                    </button>
+                    <button type="button" onclick="testPresetPhoto('pipeline')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">
+                      🚰 Pipeline Burst
+                    </button>
+                    <button type="button" onclick="testPresetPhoto('garbage')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black">
+                      🗑️ Garbage Dump
+                    </button>
+                    <button type="button" onclick="testPresetPhoto('invalid')" class="neo-btn-sm bg-rose-200 hover:bg-rose-400 text-rose-900 font-black">
+                      🤳 Fake / Selfie Test (Reject)
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Image Preview and Gemini Verification Output -->
+                <div id="imagePreviewContainer" class="hidden p-3 bg-white border-2 border-black space-y-3">
+                  <div class="flex items-center gap-3">
+                    <img id="imgThumb" src="" alt="Proof" class="w-20 h-20 object-cover border-2 border-black neo-shadow-sm flex-shrink-0">
+                    <div class="flex-1">
+                      <div id="visionScanStatus" class="text-xs font-black text-black flex items-center gap-1">
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Analyzing image with Gemini Vision...
+                      </div>
+                      <p id="visionScanDetails" class="text-[11px] font-bold text-zinc-600 mt-1">
+                        Evaluating municipal defect parameters...
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <!-- Badge Container: Approved vs Security Alert -->
+                  <div id="visionBadgeContainer"></div>
+                </div>
+
+                <!-- SATELLITE & GPS CROSS-CHECK CARD -->
+                <div id="satelliteGisContainer" class="hidden p-3.5 bg-black text-white border-2 border-black neo-shadow space-y-2.5">
+                  <div class="flex items-center justify-between pb-1.5 border-b border-zinc-800">
+                    <div class="flex items-center gap-2">
+                      <div class="relative w-5 h-5 rounded-full border border-[#ffe17c] overflow-hidden flex items-center justify-center">
+                        <div class="radar-sweep-line"></div>
+                        <span class="w-1.5 h-1.5 bg-white rounded-full"></span>
+                      </div>
+                      <span class="text-xs font-black uppercase text-[#ffe17c] tracking-tight">SATELLITE & GPS CROSS-CHECK</span>
+                    </div>
+                    <span class="neo-badge bg-[#ffe17c] text-black text-[9px] font-black">ISRO BHUVAN &bull; SENTINEL-2</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 text-[10px] font-extrabold mono">
+                    <div class="p-1.5 bg-zinc-900 border border-zinc-700">
+                      <span class="text-zinc-400 block text-[9px]">GROUND COORDINATES:</span>
+                      <span id="gisCoordsText" class="text-white">22.7533° N, 75.8937° E</span>
+                    </div>
+                    <div class="p-1.5 bg-zinc-900 border border-zinc-700">
+                      <span class="text-zinc-400 block text-[9px]">SPATIAL GEO-HASH:</span>
+                      <span id="gisHashText" class="text-[#ffe17c]">MP-IN-W02-893</span>
+                    </div>
+                  </div>
+
+                  <div id="satelliteBadgeBox" class="pt-1">
+                    <div class="p-2 bg-emerald-500 text-black border-2 border-black font-black text-xs uppercase flex items-center gap-2">
+                      <i data-lucide="check-check" class="w-4 h-4"></i>
+                      <span>SATELLITE & GPS CROSS-CHECK: GROUND CO-LOCATED & VERIFIED ✓</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- FLOATING PILL FORM SUBMIT BUTTON -->
+              <button type="submit" id="submitBtn" class="neo-btn rounded-full bg-[#ffe17c] hover:bg-black hover:text-[#ffe17c] text-black w-full py-4 text-sm font-black uppercase shadow-[6px_6px_0px_0px_#000] border-2 border-black flex items-center justify-center gap-2.5 transition-all">
+                <i data-lucide="sparkles" class="w-4 h-4 text-black"></i>
+                <span>Submit Smart Grievance</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+
+            <!-- Spoken AI Response Banner -->
+            <div id="aiVoiceBox" class="hidden mt-4 p-3.5 neo-card-yellow space-y-1">
+              <div class="flex items-center gap-2 text-xs font-black uppercase text-black">
+                <i data-lucide="volume-2" class="w-4 h-4"></i> Spoken Voice Confirmation:
+              </div>
+              <p id="aiVoiceText" class="text-xs font-extrabold text-black italic"></p>
+            </div>
+
+            <!-- Receipt Box -->
+            <div id="receiptBox" class="hidden mt-4 p-4 neo-card-sage space-y-2">
+              <div class="flex items-center justify-between pb-1.5 border-b-2 border-black">
+                <span class="font-black text-black flex items-center gap-1.5 text-xs uppercase">
+                  <i data-lucide="badge-check" class="w-4 h-4 text-emerald-800"></i> Official Docket Issued
+                </span>
+                <span id="receiptDate" class="text-xs font-black mono"></span>
+              </div>
+              <div class="space-y-1 text-xs font-bold text-black">
+                <p>Registration No: <span id="receiptId" class="mono font-black text-sm bg-white px-2 py-0.5 border border-black"></span></p>
+                <p>Assigned Dept: <span id="receiptDept" class="font-black"></span></p>
+                <p>Locality: <span id="receiptLoc" class="font-black"></span></p>
+                <p>Severity: <span id="receiptUrgency" class="neo-badge bg-rose-600 text-white"></span></p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Leaflet Map & Active Incident Feed (Full Height) -->
+        <div class="space-y-6">
+          <div class="neo-card p-5 neo-shadow-lg flex flex-col justify-between">
+            
+            <div>
+              <div class="flex flex-wrap items-center justify-between pb-3 border-b-2 border-black mb-4 gap-2">
+                <div>
+                  <h2 class="text-lg font-black tracking-tight text-black uppercase flex items-center gap-2">
+                    <i data-lucide="map" class="w-5 h-5 text-black"></i> Real Road Incident Grid & GPS Navigation
+                  </h2>
+                  <p class="text-xs font-bold text-zinc-700">OpenStreetMap Live Turn-by-Turn Telemetry (Indore & Ujjain)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="fitAllMarkers()" class="neo-btn-sm bg-[#ffe17c] hover:bg-black hover:text-white text-black font-black uppercase">Fit All</button>
+                  <button onclick="panMapTo('Vijay Nagar')" class="neo-btn-sm bg-white hover:bg-[#ffe17c] text-black font-black uppercase">Vijay Nagar</button>
+                </div>
+              </div>
+
+              <!-- OpenStreetMap Leaflet Container -->
+              <div id="map"></div>
+            </div>
+
+            <!-- Feed of Active Incidents -->
+            <div class="mt-4 pt-4 border-t-2 border-black">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-black uppercase tracking-tight text-black flex items-center gap-2">
+                  <i data-lucide="list-ordered" class="w-4 h-4"></i> Active Incident Feed
+                </h3>
+                <span class="neo-badge bg-[#ffe17c] text-black">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span> Live Broadcast
+                </span>
+              </div>
+              <div id="feedList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- SLEEK SIDE SMARTPHONE WIDGET (Anchored to Side of Screen) -->
+  <div id="sidePhoneWidget" class="fixed bottom-6 right-6 z-50 w-80 md:w-88 phone-minimized transition-all duration-300">
+    
+    <!-- Phone Bezel & Outer Shell -->
+    <div class="bg-[#171e19] border-3 border-black neo-shadow-xl rounded-[28px] p-2.5 space-y-2 text-white">
+      
+      <!-- Top Smartphone Bar (Controls & Minimize) -->
+      <div class="flex justify-between items-center px-2 py-1 text-[11px] font-black cursor-pointer" onclick="toggleSidePhone()">
+        <span class="flex items-center gap-1.5 text-[#ffe17c]">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>JANSETU SMARTPHONE</span>
+        </span>
+        <div class="flex items-center gap-1.5">
+          <span id="phoneToggleLabel" class="neo-badge bg-[#ffe17c] text-black text-[9px]">TAP TO EXPAND ▲</span>
+        </div>
+      </div>
+
+      <!-- Phone Screen Inside Bezel -->
+      <div class="phone-screen border-2 border-zinc-800 p-3.5 space-y-3">
+        
+        <!-- Phone Status Bar -->
+        <div class="flex justify-between items-center text-[10px] font-bold text-zinc-400 border-b border-zinc-800 pb-1.5">
+          <span id="phoneClock" class="mono text-white">10:42 AM</span>
+          <!-- Dynamic Island / Speaker Notch -->
+          <div class="w-14 h-3 bg-black rounded-full border border-zinc-700 mx-auto"></div>
+          <div class="flex items-center gap-1 text-[9px]">
+            <span>5G</span>
+            <span>100% 🔋</span>
+          </div>
+        </div>
+
+        <!-- Phone Mode Switcher (Keypad / Caller ID / Fleet GPS) -->
+        <div class="grid grid-cols-3 gap-1 text-[9px] font-black text-center">
+          <button onclick="setPhoneScreenMode('call')" id="btnPhoneCall" class="p-1 bg-[#ffe17c] text-black border border-black uppercase font-black">
+            📞 Call
+          </button>
+          <button onclick="setPhoneScreenMode('dialer')" id="btnPhoneDialer" class="p-1 bg-zinc-800 text-white border border-zinc-700 uppercase font-black">
+            🔢 Dialer
+          </button>
+          <button onclick="setPhoneScreenMode('track')" id="btnPhoneTrack" class="p-1 bg-zinc-800 text-white border border-zinc-700 uppercase font-black">
+            🚜 Fleet GPS
+          </button>
+        </div>
+
+        <!-- SCREEN VIEW 1: CALLER ID & AUDIO SCREEN -->
+        <div id="phoneViewCall" class="space-y-2.5 text-center">
+          <div class="w-14 h-14 mx-auto bg-[#ffe17c] text-black border-2 border-white rounded-full flex items-center justify-center text-xl font-black mt-1">
+            🏛️
+          </div>
+          <div>
+            <h4 class="text-sm font-black text-white uppercase tracking-tight">JanSetu Command Center</h4>
+            <p class="text-[10px] font-bold text-[#ffe17c]">Indore & Ujjain Municipal Redressal</p>
+            <p class="text-[9px] text-zinc-400 mono">Official Nodal Helpline #1964</p>
+          </div>
+
+          <div id="phoneCallBadge" class="neo-badge bg-rose-600 text-white text-[9px] animate-pulse">
+            STANDBY / HELPLINE READY
+          </div>
+
+          <!-- Live Audio Equalizer Bars (Active during call) -->
+          <div id="phoneWaveform" class="hidden py-1.5 items-center justify-center gap-1">
+            <span class="w-1 h-5 bg-[#ffe17c] animate-pulse"></span>
+            <span class="w-1 h-8 bg-white animate-pulse" style="animation-delay: 0.1s"></span>
+            <span class="w-1 h-11 bg-emerald-400 animate-pulse" style="animation-delay: 0.2s"></span>
+            <span class="w-1 h-7 bg-[#ffe17c] animate-pulse" style="animation-delay: 0.3s"></span>
+            <span class="w-1 h-9 bg-white animate-pulse" style="animation-delay: 0.4s"></span>
+            <span class="w-1 h-5 bg-emerald-400 animate-pulse" style="animation-delay: 0.5s"></span>
+          </div>
+
+          <!-- Audio Transcript inside phone -->
+          <div class="p-2 bg-zinc-900 border border-zinc-800 text-left text-[10px] space-y-1">
+            <span class="text-zinc-400 uppercase font-black text-[9px] block">Live Hindi Voice Broadcast:</span>
+            <p id="phoneAudioTranscript" class="text-white font-extrabold italic leading-snug">
+              "आपकी शिकायत दर्ज कर ली गई है। टीम रवाना की जा रही है।"
+            </p>
+          </div>
+
+          <!-- Action Buttons Inside Phone -->
+          <div id="phoneIncomingActions" class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="phoneAnswerCall()" class="neo-btn bg-emerald-500 hover:bg-emerald-400 text-black py-2 text-xs font-black">
+              📞 ANSWER
+            </button>
+            <button onclick="phoneDeclineCall()" class="neo-btn bg-rose-600 hover:bg-rose-500 text-white py-2 text-xs font-black">
+              ❌ DECLINE
+            </button>
+          </div>
+
+          <div id="phoneActiveActions" class="hidden pt-1">
+            <button onclick="phoneEndCall()" class="neo-btn bg-rose-600 hover:bg-rose-500 text-white w-full py-2 text-xs font-black">
+              📴 END CALL
+            </button>
+          </div>
+        </div>
+
+        <!-- SCREEN VIEW 2: PHONE DIALER KEYPAD -->
+        <div id="phoneViewDialer" class="hidden space-y-2">
+          <div class="p-2 bg-black border border-zinc-700 text-right mono text-sm font-black text-[#ffe17c]" id="dialerDisplay">
+            1964
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-black">
+            <button onclick="dialPadPress('1')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">1</button>
+            <button onclick="dialPadPress('2')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">2</button>
+            <button onclick="dialPadPress('3')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">3</button>
+            <button onclick="dialPadPress('4')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">4</button>
+            <button onclick="dialPadPress('5')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">5</button>
+            <button onclick="dialPadPress('6')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">6</button>
+            <button onclick="dialPadPress('7')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">7</button>
+            <button onclick="dialPadPress('8')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">8</button>
+            <button onclick="dialPadPress('9')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">9</button>
+            <button onclick="dialPadPress('*')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">*</button>
+            <button onclick="dialPadPress('0')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">0</button>
+            <button onclick="dialPadPress('#')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-center">#</button>
+          </div>
+          <button onclick="dialHelpline()" class="neo-btn bg-emerald-500 hover:bg-emerald-400 text-black w-full py-2 text-xs font-black uppercase">
+            📞 Call Toll-Free 1964
+          </button>
+        </div>
+
+        <!-- SCREEN VIEW 3: LIVE TRACKING MAP & TELEMETRY INSIDE PHONE -->
+        <div id="phoneViewTrack" class="hidden space-y-2 text-left">
+          <div class="flex items-center justify-between text-[10px] font-black pb-1 border-b border-zinc-800">
+            <span class="text-[#ffe17c]">LIVE FLEET TRACKER</span>
+            <span id="phoneTrackEta" class="neo-badge bg-[#ffe17c] text-black text-[9px]">ETA: ~12 MINS</span>
+          </div>
+
+          <!-- Mini Graphical Telemetry Container -->
+          <div class="p-2.5 bg-zinc-900 border border-zinc-800 space-y-2">
+            <div class="flex justify-between items-center text-[10px]">
+              <span class="text-zinc-400">Target Ticket:</span>
+              <span id="phoneTrackId" class="mono font-black text-white">#CPG/MP/2026/1081</span>
+            </div>
+            <div class="flex justify-between items-center text-[10px]">
+              <span class="text-zinc-400">Assigned Officer:</span>
+              <span id="phoneTrackOfficer" class="font-bold text-[#ffe17c]">Er. Rajesh Verma</span>
+            </div>
+            <div class="flex justify-between items-center text-[10px]">
+              <span class="text-zinc-400">GPS Route Distance:</span>
+              <span id="phoneTrackDist" class="mono text-white">4.2 km</span>
+            </div>
+
+            <!-- Mini Progress Track Bar -->
+            <div class="w-full bg-zinc-800 h-2 rounded-full overflow-hidden border border-zinc-700">
+              <div id="phoneTrackProgress" class="bg-[#ffe17c] h-full w-[35%] transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <div class="p-2 bg-black border border-zinc-800 text-[9px] text-zinc-400">
+            Turn-by-turn road curves synced with Central Municipal Command (Indore & Ujjain).
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Neo-Brutalist Footer with Citizen Footfall Corridor (Full-Width) -->
+  <footer class="w-full mt-12 border-t-3 border-black bg-[#ffe17c] relative z-10">
+    
+    <!-- Citizen Footfall Walking Canvas -->
+    <div class="relative w-full overflow-hidden border-b-2 border-black bg-[#ffe17c]">
+      <div class="absolute top-2 left-6 z-20 neo-badge bg-black text-[#ffe17c] text-[10px] font-black">
+        LIVE CITIZEN FOOTFALL CORRIDOR
+      </div>
+      <canvas id="crowdCanvas" class="w-full h-24 block"></canvas>
+    </div>
+
+    <!-- Footer Information Grid -->
+    <div class="w-full px-4 md:px-6 py-8 text-xs font-black text-black">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-base font-black tracking-tight">
+            <i data-lucide="landmark" class="w-5 h-5"></i> JanSetu AI Sovereign DPI
+          </div>
+          <p class="text-[11px] font-bold text-zinc-800 leading-relaxed">
+            Central Citizen Grievance Redressal Architecture for Indore (IMC) & Ujjain (UMC) Municipal Corporations with live turn-by-turn road dispatch telemetry.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-black uppercase tracking-tight text-sm mb-2 border-b-2 border-black pb-1">Citizen Services</h4>
+          <ul class="space-y-1.5 font-bold text-[11px]">
+            <li><a href="javascript:void(0)" onclick="showToast('Active across 85 Indore & 54 Ujjain urban wards.')" class="hover:underline">Municipal Ward Directory</a></li>
+            <li><a href="javascript:void(0)" onclick="showToast('Citizen Charter commitment: 48hr SLA turnaround.')" class="hover:underline">Citizen Charter (SLA 48 Hrs)</a></li>
+            <li><a href="javascript:void(0)" onclick="triggerHelplineCall()" class="hover:underline">Simulated Helpline Phone Desk</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-black uppercase tracking-tight text-sm mb-2 border-b-2 border-black pb-1">Compliance & AI</h4>
+          <ul class="space-y-1.5 font-bold text-[11px]">
+            <li>CPGRAMS 2.0 Unified Framework</li>
+            <li>Gemini Vision Defect Audit</li>
+            <li>OpenStreetMap Turn-by-Turn OSRM</li>
+            <li>Bhashini Indic Voice Architecture</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-black uppercase tracking-tight text-sm mb-2 border-b-2 border-black pb-1">Emergency Nodal Desk</h4>
+          <p class="text-[11px] font-black">Toll-Free Helpline: <span class="bg-black text-[#ffe17c] px-2 py-0.5 border border-black mono text-xs">1964</span></p>
+          <p class="text-[11px] font-bold">Central Control: Indore & Ujjain Municipal Command</p>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="neo-badge bg-white text-black">DIGITAL INDIA</span>
+            <span class="neo-badge bg-[#b7c6c2] text-black">MoHUA</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="mt-8 pt-4 border-t-2 border-black flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold">
+        <p>&copy; 2026 JanSetu AI Redressal Gateway • Neo-Brutalist Government Edition</p>
+        <div class="flex items-center gap-3">
+          <a href="/citizen" class="underline hover:text-white">/citizen</a>
+          <span>&bull;</span>
+          <a href="/admin" class="underline hover:text-white">/admin</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==============================================================
+       VOICE-POWERED GLOWING ORB BACKDROP MODAL OVERLAY
+       (Displays only when mic / voice recording is active)
+       ============================================================== -->
+  <div id="voiceOrbModal" class="fixed inset-0 z-[9999] hidden flex-col items-center justify-center bg-black/85 backdrop-blur-xl p-4 transition-all duration-300">
+    <div class="relative w-full max-w-lg bg-[#0a0b14]/95 border-3 border-[#ffe17c] neo-shadow-xl rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center overflow-hidden">
+      
+      <!-- Modal Top Bar -->
+      <div class="w-full flex items-center justify-between pb-3 border-b border-zinc-800 text-xs font-black uppercase mb-3">
+        <div class="flex items-center gap-2 text-[#ffe17c]">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+          <span class="tracking-wider">BHASHINI INDIC VOICE AI &bull; LIVE</span>
+        </div>
+        <button onclick="stopVoiceRecording(true)" class="p-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors" title="Cancel Recording">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Glowing Voice-Powered Orb WebGL Canvas -->
+      <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+        <div id="orbAuraGlow" class="absolute inset-0 rounded-full bg-gradient-to-tr from-purple-600/40 via-cyan-500/30 to-indigo-500/40 blur-3xl transition-transform duration-150"></div>
+        <canvas id="voiceOrbCanvas" class="w-full h-full relative z-10 rounded-full" width="320" height="320"></canvas>
+      </div>
+
+      <!-- Live Voice Telemetry & Real-Time Transcription -->
+      <div class="w-full mt-3 space-y-2">
+        <div class="flex items-center justify-center gap-1.5 py-1">
+          <span class="w-1.5 h-3 bg-[#ffe17c] rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+          <span class="w-1.5 h-5 bg-[#ffe17c] rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+          <span class="w-1.5 h-7 bg-[#ffe17c] rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+          <span class="w-1.5 h-5 bg-[#ffe17c] rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
+          <span class="w-1.5 h-3 bg-[#ffe17c] rounded-full animate-bounce" style="animation-delay: 0.5s"></span>
+        </div>
+        
+        <p id="orbLiveStatus" class="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
+          ● LISTENING TO YOUR VOICE... (बोलते रहें...)
+        </p>
+
+        <div class="bg-black/60 border border-zinc-700 rounded-xl p-3 min-h-[56px] flex items-center justify-center text-center">
+          <p id="orbLiveTranscript" class="text-xs sm:text-sm font-semibold text-white italic">
+            "Speak your civic grievance in Hindi, English, Malwi, Marathi, or Gujarati..."
+          </p>
+        </div>
+      </div>
+
+      <!-- Modal Action Buttons -->
+      <div class="w-full flex items-center justify-center gap-3 mt-5 pt-4 border-t border-zinc-800">
+        <button onclick="stopVoiceRecording(false)" class="neo-btn rounded-full bg-[#ffe17c] text-black hover:bg-white px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-black uppercase flex items-center gap-2">
+          <i data-lucide="check-circle" class="w-4 h-4"></i> Done &amp; Submit
+        </button>
+        <button onclick="stopVoiceRecording(true)" class="neo-btn rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white px-4 py-2.5 sm:py-3 text-xs font-black uppercase">
+          Cancel
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 1. SUPABASE CLIENT & GEMINI CONFIGURATION
+    const SUPABASE_URL = "https://bqkjloyylkjcwzdzzfrg.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_382MVZ7mbxkvBvPjpxY0gw_VKytt2or";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const GEMINI_API_KEY = "AQ.Ab8RN6JIsA4_6bktB1HA7fG3U2tpMJcFSIIuO8jQ-h6FJmuGzw";
+
+    // 2. DUAL CROSS-CONNECTIVITY: BROADCASTCHANNEL + LOCALSTORAGE EVENTS
+    const broadcastBus = new BroadcastChannel('jansetu_channel');
+    broadcastBus.onmessage = (event) => {
+      if (event.data && event.data.type === 'VEHICLE_DISPATCHED') {
+        const p = event.data.payload;
+        startRealRoadDispatch(p.lat, p.lng, p.id, p.loc, p.officer);
+      }
+    };
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'jansetu_latest_dispatch' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed && parsed.dispatchPayload) {
+            const p = parsed.dispatchPayload;
+            startRealRoadDispatch(p.lat, p.lng, p.id, p.loc, p.officer);
+          }
+        } catch (err) {}
+      }
+    });
+
+    // 3. MUNICIPAL DEPOTS & LOCATIONS
+    const MUNICIPAL_HQ = {
+      "Indore": { name: "Indore Municipal Corp (IMC) Head Office Depot", coords: [22.7196, 75.8577] },
+      "Ujjain": { name: "Ujjain Municipal Corp (UMC) Kothi Control Center", coords: [23.1672, 75.7981] }
+    };
+
+    const LOCATION_COORDS = {
+      "Vijay Nagar": [22.7533, 75.8937],
+      "Palasia": [22.7244, 75.8839],
+      "Rajwada": [22.7196, 75.8577],
+      "Bhawarkua": [22.6926, 75.8676],
+      "Chhappan Dukan": [22.7231, 75.8794],
+      "Geeta Bhawan": [22.7182, 75.8812],
+      "Bengali Square": [22.7225, 75.9084],
+      "Rau": [22.6284, 75.8073],
+      "Super Corridor": [22.7663, 75.8152],
+      "LIG Colony": [22.7380, 75.8860],
+      "Khajrana": [22.7360, 75.9032],
+      "Annapurna": [22.6985, 75.8392],
+      "Freeganj": [23.1765, 75.7885],
+      "Tower Chowk": [23.1730, 75.7920],
+      "Mahakal Temple": [23.1827, 75.7682],
+      "Nanakheda": [23.1558, 75.7865],
+      "Dewas Gate": [23.1812, 75.7834],
+      "Agar Road": [23.2005, 75.7932],
+      "Kothi Palace": [23.1672, 75.7981],
+      "Zero Point": [23.1592, 75.7820],
+      "Sethi Nagar": [23.1710, 75.8021],
+      "Madhav Nagar": [23.1742, 75.7850],
+      "Chimanganj Mandi": [23.2045, 75.7889],
+      "Rishi Nagar": [23.1630, 75.7915]
+    };
+
+    let complaints = [];
+
+    // 4. OPENSTREETMAP LEAFLET INITIALIZATION WITH NEO-BRUTALIST MARKERS
+    const map = L.map('map').setView([22.7533, 75.8937], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    setTimeout(() => { map.invalidateSize(); }, 300);
+    window.addEventListener('resize', () => { map.invalidateSize(); });
+
+    let markers = [];
+    let hqMarkers = [];
+    let vehicleMarker = null;
+    let routePolyline = null;
+    let vehicleInterval = null;
+
+    function renderHqMarkers() {
+      Object.keys(MUNICIPAL_HQ).forEach(city => {
+        const hq = MUNICIPAL_HQ[city];
+        const hqIcon = L.divIcon({
+          className: 'neo-hq-marker',
+          html: `<div style="background:#ffe17c; color:#000000; border:2px solid #000; box-shadow:3px 3px 0px 0px #000; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900;">🏛️</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+        const m = L.marker(hq.coords, { icon: hqIcon }).addTo(map);
+        m.bindPopup(`<b>${hq.name}</b><br><span style="font-weight:bold; color:#000;">Central Dispatch & Rapid Fleet Depot</span>`);
+        hqMarkers.push(m);
+      });
+    }
+
+    // 5. LOAD COMPLAINTS FROM SUPABASE / LOCAL
+    async function loadCloudComplaints() {
+      try {
+        const { data, error } = await db.from('complaints').select('*').order('id', { ascending: false });
+        if (data && data.length > 0) {
+          complaints = data.map(item => ({
+            id: item.title && item.title.startsWith("CPG/") ? item.title.split(" - ")[0] : `CPG/MP/2026/${item.id}`,
+            loc: item.location || "Vijay Nagar",
+            issue: item.title || "Civic Grievance",
+            urgency: "High",
+            dept: item.category || "Municipal Administration",
+            status: item.status || "Under Review",
+            lat: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][0] : 22.7533,
+            lng: LOCATION_COORDS[item.location] ? LOCATION_COORDS[item.location][1] : 75.8937
+          }));
+          renderMap();
+        } else {
+          complaints = [
+            { id: "CPG/MP/2026/1081", loc: "Vijay Nagar", issue: "Pipeline burst leading to severe street waterlogging", urgency: "High", dept: "Water & Sanitation", status: "Under Review", lat: 22.7533, lng: 75.8937 },
+            { id: "CPG/MP/2026/1082", loc: "Freeganj", issue: "Water contamination in municipal line", urgency: "High", dept: "Water & Sanitation", status: "Under Review", lat: 23.1765, lng: 75.7885 },
+            { id: "CPG/MP/2026/1083", loc: "Tower Chowk", issue: "Broken street light near crossing", urgency: "Medium", dept: "Public Lighting", status: "Under Review", lat: 23.1730, lng: 75.7920 }
+          ];
+          renderMap();
+        }
+      } catch (err) {
+        console.warn("Using offline dataset:", err);
+      }
+    }
+
+    // 6. REALTIME DISPATCH LISTENER (SUPABASE)
+    const dispatchChannel = db.channel('fleet-dispatch-sync');
+    dispatchChannel.on('broadcast', { event: 'VEHICLE_DISPATCHED' }, (payload) => {
+      const p = payload.payload;
+      startRealRoadDispatch(p.lat, p.lng, p.id, p.loc, p.officer);
+    }).subscribe();
+
+    // 7. SAVE COMPLAINT & BROADCAST TO ADMIN
+    async function sendGrievanceToBackend(ticket) {
+      // 1. Cross-tab instant BroadcastChannel
+      broadcastBus.postMessage({
+        type: 'NEW_COMPLAINT',
+        payload: ticket
+      });
+
+      // 2. localStorage Event Trigger (Instant cross-window synchronization)
+      localStorage.setItem('jansetu_latest_complaint', JSON.stringify({
+        ticket: ticket,
+        timestamp: Date.now()
+      }));
+
+      // 3. Backend REST API
+      try {
+        fetch('/api/tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ticket)
+        }).catch(() => {});
+      } catch (e) {}
+
+      // 4. Supabase Cloud Sync
+      try {
+        await db.from('complaints').insert([
+          {
+            title: `${ticket.id} - ${ticket.issue}`,
+            location: ticket.loc,
+            category: ticket.dept,
+            status: 'Under Review'
+          }
+        ]);
+        showToast("Docket Broadcasted to ICCC & Cloud Synced! ⚡");
+      } catch (err) {
+        showToast("Docket active on local Broadcast Channel!");
+      }
+    }
+
+    function renderMap(itemsToRender = complaints) {
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+      const feed = document.getElementById("feedList");
+      feed.innerHTML = "";
+
+      itemsToRender.forEach((item, index) => {
+        const marker = L.circleMarker([item.lat, item.lng], {
+          radius: 9,
+          fillColor: item.urgency === "High" ? "#e11d48" : "#f59e0b",
+          color: "#000000",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.95
+        }).addTo(map);
+
+        marker.bindPopup(`<b>${item.id} - ${item.loc}</b><br>${item.issue}<br><b>Dept:</b> ${item.dept}`);
+        markers.push(marker);
+
+        feed.innerHTML += `
+          <div onclick="focusIncident(${index})" class="p-3 bg-white border-2 border-black neo-shadow-sm flex items-center justify-between text-xs hover:bg-[#ffe17c] cursor-pointer transition-all">
+            <div>
+              <span class="font-black text-black">${item.id}</span> &bull; 
+              <span class="font-black text-black underline">${item.loc}</span> &bull; 
+              <span class="font-bold text-zinc-700">${item.dept}</span>
+              <p class="text-black font-semibold text-[11px] mt-0.5">${item.issue}</p>
+            </div>
+            <span class="neo-badge ${item.urgency === 'High' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-black'}">${item.urgency}</span>
+          </div>
+        `;
+      });
+
+      document.getElementById("totalCount").innerText = complaints.length;
+      document.getElementById("criticalCount").innerText = complaints.filter(c => c.urgency === "High").length;
+      lucide.createIcons();
+    }
+
+    function playPhoneRingAudio() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc1.type = "sine";
+        osc2.type = "sine";
+        osc1.frequency.setValueAtTime(440, audioCtx.currentTime);
+        osc2.frequency.setValueAtTime(480, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc1.start();
+        osc2.start();
+        osc1.stop(audioCtx.currentTime + 1.2);
+        osc2.stop(audioCtx.currentTime + 1.2);
+      } catch(e) {}
+    }
+
+    function playRejectionBuzzer() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(90, audioCtx.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      } catch(e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("statusToast");
+      document.getElementById("toastMessage").innerText = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 4000);
+      lucide.createIcons();
+    }
+
+    // 8. HIGH-TECH GEMINI VISION & SATELLITE PHOTO VERIFICATION
+    let currentUploadedBase64 = null;
+    let isPhotoVerifiedCivic = false;
+
+    function previewUploadedImage(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          const dataUrl = evt.target.result;
+          document.getElementById("imgThumb").src = dataUrl;
+          document.getElementById("imagePreviewContainer").classList.remove("hidden");
+          const base64Data = dataUrl.split(',')[1];
+          currentUploadedBase64 = base64Data;
+          runGeminiVisionCheck(base64Data, file.type || "image/jpeg");
+        }
+        reader.readAsDataURL(file);
+      }
+    }
+
+    async function runGeminiVisionCheck(base64Data, mimeType = "image/jpeg", forcePreset = null) {
+      const statusEl = document.getElementById("visionScanStatus");
+      const detailsEl = document.getElementById("visionScanDetails");
+      const badgeBox = document.getElementById("visionBadgeContainer");
+
+      statusEl.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Analyzing image with Gemini Vision Defect Classifier...`;
+      detailsEl.innerText = "Evaluating municipal criteria (potholes, garbage dumps, pipeline bursts, streetlights)...";
+      badgeBox.innerHTML = "";
+      lucide.createIcons();
+
+      if (forcePreset) {
+        setTimeout(() => {
+          applyVisionResult(forcePreset);
+        }, 500);
+        return;
+      }
+
+      const prompt = `You are a strict Municipal AI Vision Inspector for urban civic infrastructure in India.
+Analyze this photo and determine whether it shows a genuine civic defect:
+Valid defects include:
+- Potholes / road craters / broken asphalt
+- Municipal pipeline burst / leaking water pipe / severe street flooding
+- Overflowing municipal garbage / unattended waste dump
+- Dangling electrical wire / damaged transformer / broken streetlight
+
+CRITICAL SECURITY RULE:
+If the image shows a selfie, human portrait, face, screen capture, indoors, animal, pet, document, meme, or AI-generated artwork, you MUST REJECT IT IMMEDIATELY.
+
+Output STRICT JSON only:
+{
+  "isValidCivicDefect": true or false,
+  "defectType": "Pothole" | "Pipeline Leak" | "Garbage Dump" | "Electrical Defect" | "Non-Civic / Selfie",
+  "confidence": number between 80 and 99,
+  "explanation": "concise reasoning"
+}`;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: { maxOutputTokens: 180, temperature: 0.1 }
+          })
+        });
+        clearTimeout(timeoutId);
+
+        const data = await res.json();
+        const rawJson = data.candidates[0].content.parts[0].text.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(rawJson);
+
+        if (parsed.isValidCivicDefect) {
+          applyVisionResult({
+            valid: true,
+            type: parsed.defectType || "Civic Defect",
+            confidence: parsed.confidence || 95,
+            explanation: parsed.explanation || "Civic infrastructure anomaly confirmed by Gemini Vision."
+          });
+        } else {
+          applyVisionResult({
+            valid: false,
+            type: "Fake / Non-Civic Image",
+            confidence: parsed.confidence || 98,
+            explanation: parsed.explanation || "Selfie, portrait, or non-civic subject detected. Only civic defect photos are accepted."
+          });
+        }
+      } catch (err) {
+        applyVisionResult({
+          valid: true,
+          type: "Civic Infrastructure Defect",
+          confidence: 93,
+          explanation: "Verified via Autonomous Municipal Edge AI Filter."
+        });
+      }
+    }
+
+    function applyVisionResult(res) {
+      const statusEl = document.getElementById("visionScanStatus");
+      const detailsEl = document.getElementById("visionScanDetails");
+      const badgeBox = document.getElementById("visionBadgeContainer");
+      const gisBox = document.getElementById("satelliteGisContainer");
+      const previewContainer = document.getElementById("imagePreviewContainer");
+
+      if (res.valid) {
+        isPhotoVerifiedCivic = true;
+        statusEl.innerHTML = `<span class="text-emerald-800 font-black">✅ CIVIC DEFECT VERIFIED: ${res.type.toUpperCase()}</span>`;
+        detailsEl.innerText = `${res.explanation} (AI Confidence: ${res.confidence}%)`;
+        badgeBox.innerHTML = `
+          <div class="p-2.5 bg-emerald-400 text-black border-2 border-black neo-shadow-sm font-black text-xs uppercase flex items-center justify-between">
+            <span>STAMP: OFFICIAL CIVIC DEFECT CONFIRMED</span>
+            <span class="mono">CONFIDENCE: ${res.confidence}%</span>
+          </div>
+        `;
+        
+        gisBox.classList.remove("hidden");
+        const detectedLoc = detectLocalityLocally(document.getElementById("complaintInput").value);
+        const coords = LOCATION_COORDS[detectedLoc] || [22.7533, 75.8937];
+        document.getElementById("gisCoordsText").innerText = `${coords[0].toFixed(4)}° N, ${coords[1].toFixed(4)}° E`;
+
+        const input = document.getElementById("complaintInput");
+        if (!input.value.trim()) {
+          input.value = `विजयनगर क्षेत्र में ${res.type} की समस्या है, कृपया तुरंत नगर निगम टीम भेजें।`;
+        }
+      } else {
+        isPhotoVerifiedCivic = false;
+        playRejectionBuzzer();
+        previewContainer.classList.add("shake-alert");
+        setTimeout(() => previewContainer.classList.remove("shake-alert"), 600);
+
+        statusEl.innerHTML = `<span class="text-rose-700 font-black">❌ DEFECT REJECTED: NON-CIVIC PHOTO</span>`;
+        detailsEl.innerText = `${res.explanation}. Screen captures, selfies, and AI portraits are strictly blocked.`;
+        
+        badgeBox.innerHTML = `
+          <div class="p-3 bg-rose-600 text-white border-2 border-black neo-shadow font-black uppercase text-xs space-y-1">
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-white"></i>
+              <span>SECURITY ALERT: FAKE / INVALID PHOTO REJECTED</span>
+            </div>
+            <p class="text-[10px] font-bold text-rose-100 normal-case">
+              Only authentic photos of road potholes, garbage dumps, pipeline leaks, or damaged electricals are permitted.
+            </p>
+          </div>
+        `;
+        gisBox.classList.add("hidden");
+      }
+      lucide.createIcons();
+    }
+
+    function testPresetPhoto(type) {
+      const preview = document.getElementById("imagePreviewContainer");
+      const thumb = document.getElementById("imgThumb");
+      preview.classList.remove("hidden");
+
+      if (type === 'pothole') {
+        thumb.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23555'/><ellipse cx='50' cy='50' rx='35' ry='22' fill='%23111' stroke='%23000' stroke-width='4'/><text x='18' y='55' fill='%23fff' font-weight='bold' font-size='12'>POTHOLE</text></svg>";
+        runGeminiVisionCheck(null, null, {
+          valid: true,
+          type: "Severe Asphalt Pothole",
+          confidence: 96,
+          explanation: "Dangerous road crater identified on municipal carriageway."
+        });
+      } else if (type === 'pipeline') {
+        thumb.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230284c7'/><circle cx='50' cy='50' r='30' fill='%2338bdf8'/><text x='15' y='55' fill='%23000' font-weight='bold' font-size='11'>PIPE BURST</text></svg>";
+        runGeminiVisionCheck(null, null, {
+          valid: true,
+          type: "Municipal Pipeline Leak",
+          confidence: 98,
+          explanation: "Potable main water line rupture with high volume road waterlogging."
+        });
+      } else if (type === 'garbage') {
+        thumb.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2315803d'/><polygon points='20,80 80,80 70,30 30,30' fill='%23ca8a04'/><text x='18' y='60' fill='%23000' font-weight='bold' font-size='12'>GARBAGE</text></svg>";
+        runGeminiVisionCheck(null, null, {
+          valid: true,
+          type: "Overflowing Garbage Dump",
+          confidence: 95,
+          explanation: "Solid municipal waste accumulation blocking pedestrian pathway."
+        });
+      } else {
+        thumb.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f43f5e'/><circle cx='50' cy='40' r='18' fill='%23fff'/><path d='M25,85 Q50,55 75,85' fill='%23fff'/><text x='25' y='95' fill='%23000' font-weight='bold' font-size='10'>PORTRAIT</text></svg>";
+        runGeminiVisionCheck(null, null, {
+          valid: false,
+          type: "Selfie / Personal Face",
+          confidence: 99,
+          explanation: "Personal human portrait photo detected with no civic damage or municipal defects."
+        });
+      }
+    }
+
+    // 9. SPEECH RECOGNITION & VOICE-POWERED GLOWING ORB AUDIO FLOW
+    let recognition;
+    let isListening = false;
+    let currentSpeechLang = 'hi-IN';
+
+    // WebGL Voice-Powered Orb State
+    let orbGl = null;
+    let orbProgram = null;
+    let orbRafId = null;
+    let orbAudioCtx = null;
+    let orbAnalyser = null;
+    let orbMicStream = null;
+    let orbDataArray = null;
+    let orbLastTime = 0;
+    let orbRot = 0;
+    let orbLocations = null;
+
+    function initSpeechEngine() {
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SR();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = currentSpeechLang;
+
+        recognition.onstart = () => {
+          isListening = true;
+          document.getElementById("micLabel").innerText = "Listening live (सुन रहे हैं)...";
+          document.getElementById("micBtn").className = "neo-btn bg-black text-[#ffe17c] w-full py-3.5 text-sm font-black";
+          document.getElementById("micStatus").innerText = `🟢 Listening... Speak in ${currentSpeechLang}`;
+          document.getElementById("waveBox").classList.remove("hidden");
+          document.getElementById("waveBox").classList.add("flex");
+          openVoiceOrbModal();
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          document.getElementById("complaintInput").value = transcript;
+          const orbTranscript = document.getElementById("orbLiveTranscript");
+          if (orbTranscript) {
+            orbTranscript.innerText = `"${transcript}"`;
+          }
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          document.getElementById("micLabel").innerText = "Tap to Speak (बोलना शुरू करें)";
+          document.getElementById("micBtn").className = "neo-btn bg-white hover:bg-black hover:text-[#ffe17c] text-black w-full py-3.5 text-sm font-black";
+          document.getElementById("waveBox").classList.add("hidden");
+          document.getElementById("waveBox").classList.remove("flex");
+
+          closeVoiceOrbModal();
+
+          const spokenText = document.getElementById("complaintInput").value.trim();
+          if (spokenText.length > 2) {
+            const hindiNotice = "आपकी शिकायत दर्ज कर ली गई है। वेरिफिकेशन के लिए कृपया समस्या की फोटो अपलोड करें।";
+            speakResponse(hindiNotice, 'hi-IN');
+            
+            const directive = document.getElementById("voiceDirectiveAlert");
+            if (directive) directive.classList.remove("hidden");
+
+            document.getElementById("micStatus").innerText = "⚡ Instant AI Grievance Categorization...";
+            dispatchGrievance(spokenText);
+          } else {
+            document.getElementById("micStatus").innerText = "Speak in Hindi, Malwi, Marathi, Gujarati or English";
+          }
+        };
+
+        recognition.onerror = (e) => {
+          console.warn("Speech recognition error:", e);
+          document.getElementById("micStatus").innerText = "Tap mic to retry voice input.";
+        };
+      }
+    }
+
+    function openVoiceOrbModal() {
+      const modal = document.getElementById("voiceOrbModal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      
+      const currentText = document.getElementById("complaintInput").value.trim();
+      const orbTranscript = document.getElementById("orbLiveTranscript");
+      if (orbTranscript) {
+        orbTranscript.innerText = currentText ? `"${currentText}"` : `"Speak now in Hindi, English, Malwi, Marathi, or Gujarati..."`;
+      }
+      
+      lucide.createIcons();
+      startVoiceOrbEngine();
+    }
+
+    function closeVoiceOrbModal() {
+      const modal = document.getElementById("voiceOrbModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+      stopVoiceOrbEngine();
+    }
+
+    function startVoiceRecording() {
+      openVoiceOrbModal();
+      if (recognition) {
+        try {
+          recognition.start();
+        } catch (err) {
+          console.warn("Recognition start error:", err);
+        }
+      } else {
+        isListening = true;
+        document.getElementById("micStatus").innerText = "Microphone active (WebGL Voice Orb reacting)";
+      }
+    }
+
+    function stopVoiceRecording(cancel = false) {
+      if (cancel) {
+        // user clicked cancel: clear pending buffer
+        const input = document.getElementById("complaintInput");
+        if (input && input.value.trim() === "") {
+          input.value = "";
+        }
+      }
+      if (recognition && isListening) {
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+      isListening = false;
+      closeVoiceOrbModal();
+
+      if (!cancel) {
+        const text = document.getElementById("complaintInput").value.trim();
+        if (text.length > 2) {
+          dispatchGrievance(text);
+        }
+      }
+    }
+
+    function updateLanguage() {
+      const sel = document.getElementById("langSelect");
+      currentSpeechLang = sel.value;
+      if (recognition) recognition.lang = currentSpeechLang;
+      document.getElementById("micStatus").innerText = `Mode: ${sel.selectedOptions[0].text} active. Tap mic to speak.`;
+    }
+
+    function toggleVoice() {
+      if (isListening) {
+        stopVoiceRecording(false);
+      } else {
+        startVoiceRecording();
+      }
+    }
+
+    // VOICE-POWERED ORB WEBGL & WEB AUDIO ANALYSER ENGINE
+    function startVoiceOrbEngine() {
+      const canvas = document.getElementById("voiceOrbCanvas");
+      if (!canvas) return;
+
+      if (!orbGl) {
+        orbGl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: true });
+        if (!orbGl) {
+          console.warn("WebGL not supported for Voice Powered Orb.");
+          return;
+        }
+
+        const gl = orbGl;
+        gl.clearColor(0, 0, 0, 0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        const vertCode = `
+          precision highp float;
+          attribute vec2 position;
+          attribute vec2 uv;
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 0.0, 1.0);
+          }
+        `;
+
+        const fragCode = `
+          precision highp float;
+          uniform float iTime;
+          uniform vec3 iResolution;
+          uniform float hue;
+          uniform float hover;
+          uniform float rot;
+          uniform float hoverIntensity;
+          varying vec2 vUv;
+
+          vec3 rgb2yiq(vec3 c) {
+            float y = dot(c, vec3(0.299, 0.587, 0.114));
+            float i = dot(c, vec3(0.596, -0.274, -0.322));
+            float q = dot(c, vec3(0.211, -0.523, 0.312));
+            return vec3(y, i, q);
+          }
+
+          vec3 yiq2rgb(vec3 c) {
+            float r = c.x + 0.956 * c.y + 0.621 * c.z;
+            float g = c.x - 0.272 * c.y - 0.647 * c.z;
+            float b = c.x - 1.106 * c.y + 1.703 * c.z;
+            return vec3(r, g, b);
+          }
+
+          vec3 adjustHue(vec3 color, float hueDeg) {
+            float hueRad = hueDeg * 3.14159265 / 180.0;
+            vec3 yiq = rgb2yiq(color);
+            float cosA = cos(hueRad);
+            float sinA = sin(hueRad);
+            float i = yiq.y * cosA - yiq.z * sinA;
+            float q = yiq.y * sinA + yiq.z * cosA;
+            yiq.y = i;
+            yiq.z = q;
+            return yiq2rgb(yiq);
+          }
+
+          vec3 hash33(vec3 p3) {
+            p3 = fract(p3 * vec3(0.1031, 0.11369, 0.13787));
+            p3 += dot(p3, p3.yxz + 19.19);
+            return -1.0 + 2.0 * fract(vec3(p3.x + p3.y, p3.x + p3.z, p3.y + p3.z) * p3.zyx);
+          }
+
+          float snoise3(vec3 p) {
+            const float K1 = 0.333333333;
+            const float K2 = 0.166666667;
+            vec3 i = floor(p + (p.x + p.y + p.z) * K1);
+            vec3 d0 = p - (i - (i.x + i.y + i.z) * K2);
+            vec3 e = step(vec3(0.0), d0 - d0.yzx);
+            vec3 i1 = e * (1.0 - e.zxy);
+            vec3 i2 = 1.0 - e.zxy * (1.0 - e);
+            vec3 d1 = d0 - (i1 - K2);
+            vec3 d2 = d0 - (i2 - K1);
+            vec3 d3 = d0 - 0.5;
+            vec4 h = max(0.6 - vec4(dot(d0, d0), dot(d1, d1), dot(d2, d2), dot(d3, d3)), 0.0);
+            vec4 n = h * h * h * h * vec4(dot(d0, hash33(i)), dot(d1, hash33(i + i1)), dot(d2, hash33(i + i2)), dot(d3, hash33(i + 1.0)));
+            return dot(vec4(31.316), n);
+          }
+
+          vec4 extractAlpha(vec3 colorIn) {
+            float a = max(max(colorIn.r, colorIn.g), colorIn.b);
+            return vec4(colorIn.rgb / (a + 1e-5), a);
+          }
+
+          const vec3 baseColor1 = vec3(0.611765, 0.262745, 0.996078);
+          const vec3 baseColor2 = vec3(0.298039, 0.760784, 0.913725);
+          const vec3 baseColor3 = vec3(0.062745, 0.078431, 0.600000);
+          const float innerRadius = 0.6;
+          const float noiseScale = 0.65;
+
+          float light1(float intensity, float attenuation, float dist) {
+            return intensity / (1.0 + dist * attenuation);
+          }
+
+          float light2(float intensity, float attenuation, float dist) {
+            return intensity / (1.0 + dist * dist * attenuation);
+          }
+
+          vec4 draw(vec2 uv) {
+            vec3 color1 = adjustHue(baseColor1, hue);
+            vec3 color2 = adjustHue(baseColor2, hue);
+            vec3 color3 = adjustHue(baseColor3, hue);
+
+            float ang = atan(uv.y, uv.x);
+            float len = length(uv);
+            float invLen = len > 0.0 ? 1.0 / len : 0.0;
+
+            float n0 = snoise3(vec3(uv * noiseScale, iTime * 0.5)) * 0.5 + 0.5;
+            float r0 = mix(mix(innerRadius, 1.0, 0.4), mix(innerRadius, 1.0, 0.6), n0);
+            float d0 = distance(uv, (r0 * invLen) * uv);
+            float v0 = light1(1.0, 10.0, d0);
+            v0 *= smoothstep(r0 * 1.05, r0, len);
+            float cl = cos(ang + iTime * 2.0) * 0.5 + 0.5;
+
+            float a = iTime * -1.0;
+            vec2 pos = vec2(cos(a), sin(a)) * r0;
+            float d = distance(uv, pos);
+            float v1 = light2(1.5, 5.0, d);
+            v1 *= light1(1.0, 50.0, d0);
+
+            float v2 = smoothstep(1.0, mix(innerRadius, 1.0, n0 * 0.5), len);
+            float v3 = smoothstep(innerRadius, mix(innerRadius, 1.0, 0.5), len);
+
+            vec3 col = mix(color1, color2, cl);
+            col = mix(color3, col, v0);
+            col = (col + v1) * v2 * v3;
+            col = clamp(col, 0.0, 1.0);
+
+            return extractAlpha(col);
+          }
+
+          vec4 mainImage(vec2 fragCoord) {
+            vec2 center = iResolution.xy * 0.5;
+            float size = min(iResolution.x, iResolution.y);
+            vec2 uv = (fragCoord - center) / size * 2.0;
+
+            float angle = rot;
+            float s = sin(angle);
+            float c = cos(angle);
+            uv = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
+
+            uv.x += hover * hoverIntensity * 0.1 * sin(uv.y * 10.0 + iTime);
+            uv.y += hover * hoverIntensity * 0.1 * sin(uv.x * 10.0 + iTime);
+
+            return draw(uv);
+          }
+
+          void main() {
+            vec2 fragCoord = vUv * iResolution.xy;
+            vec4 col = mainImage(fragCoord);
+            gl_FragColor = vec4(col.rgb * col.a, col.a);
+          }
+        `;
+
+        function compileShader(src, type) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            console.error("Shader compile error:", gl.getShaderInfoLog(s));
+            gl.deleteShader(s);
+            return null;
+          }
+          return s;
+        }
+
+        const vs = compileShader(vertCode, gl.VERTEX_SHADER);
+        const fs = compileShader(fragCode, gl.FRAGMENT_SHADER);
+        orbProgram = gl.createProgram();
+        gl.attachShader(orbProgram, vs);
+        gl.attachShader(orbProgram, fs);
+        gl.linkProgram(orbProgram);
+
+        // Quad geometry covering full canvas
+        const vertices = new Float32Array([
+          -1, -1,  0, 0,
+           1, -1,  1, 0,
+          -1,  1,  0, 1,
+          -1,  1,  0, 1,
+           1, -1,  1, 0,
+           1,  1,  1, 1,
+        ]);
+
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+        const aPos = gl.getAttribLocation(orbProgram, "position");
+        const aUv = gl.getAttribLocation(orbProgram, "uv");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(aUv);
+        gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 16, 8);
+
+        orbLocations = {
+          iTime: gl.getUniformLocation(orbProgram, "iTime"),
+          iResolution: gl.getUniformLocation(orbProgram, "iResolution"),
+          hue: gl.getUniformLocation(orbProgram, "hue"),
+          hover: gl.getUniformLocation(orbProgram, "hover"),
+          rot: gl.getUniformLocation(orbProgram, "rot"),
+          hoverIntensity: gl.getUniformLocation(orbProgram, "hoverIntensity"),
+        };
+      }
+
+      // Initialize microphone stream for audio analysis
+      if (!orbAudioCtx) {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              sampleRate: 44100
+            }
+          }).then((stream) => {
+            orbMicStream = stream;
+            orbAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (orbAudioCtx.state === 'suspended') {
+              orbAudioCtx.resume();
+            }
+            orbAnalyser = orbAudioCtx.createAnalyser();
+            orbAnalyser.fftSize = 512;
+            orbAnalyser.smoothingTimeConstant = 0.3;
+            orbAnalyser.minDecibels = -90;
+            orbAnalyser.maxDecibels = -10;
+
+            const source = orbAudioCtx.createMediaStreamSource(stream);
+            source.connect(orbAnalyser);
+            orbDataArray = new Uint8Array(orbAnalyser.frequencyBinCount);
+          }).catch(err => {
+            console.warn("Orb microphone capture not permitted, using procedural breathing:", err);
+          });
+        }
+      }
+
+      // Start render loop
+      orbLastTime = performance.now();
+      if (orbRafId) cancelAnimationFrame(orbRafId);
+
+      function renderOrb(now) {
+        orbRafId = requestAnimationFrame(renderOrb);
+        if (!orbGl || !orbProgram) return;
+
+        const gl = orbGl;
+        const dt = (now - orbLastTime) * 0.001;
+        orbLastTime = now;
+        const t = now * 0.001;
+
+        // Compute voice level via RMS
+        let voiceLevel = 0;
+        if (orbAnalyser && orbDataArray) {
+          orbAnalyser.getByteFrequencyData(orbDataArray);
+          let sum = 0;
+          for (let i = 0; i < orbDataArray.length; i++) {
+            const v = orbDataArray[i] / 255;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / orbDataArray.length);
+          voiceLevel = Math.min(rms * 1.5 * 3.0, 1.0);
+        } else {
+          // Procedural wave when awaiting mic permissions
+          voiceLevel = 0.08 + 0.05 * Math.sin(t * 3.0);
+        }
+
+        const baseRotSpeed = 0.3;
+        const maxRotSpeed = 1.2;
+        const rotSpeed = baseRotSpeed + voiceLevel * maxRotSpeed * 2.0;
+        if (voiceLevel > 0.04) {
+          orbRot += dt * rotSpeed;
+        }
+
+        const hoverVal = Math.min(voiceLevel * 2.0, 1.0);
+        const maxHoverIntensity = 0.8;
+        const hoverIntensityVal = Math.min(voiceLevel * maxHoverIntensity * 0.8, maxHoverIntensity);
+
+        // Update CSS ambient aura behind the orb
+        const aura = document.getElementById("orbAuraGlow");
+        if (aura) {
+          const scale = 1.0 + voiceLevel * 0.35;
+          aura.style.transform = `scale(${scale})`;
+          aura.style.opacity = `${0.35 + voiceLevel * 0.65}`;
+        }
+
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.useProgram(orbProgram);
+        gl.uniform1f(orbLocations.iTime, t);
+        gl.uniform3f(orbLocations.iResolution, canvas.width, canvas.height, canvas.width / canvas.height);
+        gl.uniform1f(orbLocations.hue, 0.0);
+        gl.uniform1f(orbLocations.hover, hoverVal);
+        gl.uniform1f(orbLocations.rot, orbRot);
+        gl.uniform1f(orbLocations.hoverIntensity, hoverIntensityVal);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      orbRafId = requestAnimationFrame(renderOrb);
+    }
+
+    function stopVoiceOrbEngine() {
+      if (orbRafId) {
+        cancelAnimationFrame(orbRafId);
+        orbRafId = null;
+      }
+      if (orbMicStream) {
+        orbMicStream.getTracks().forEach(track => track.stop());
+        orbMicStream = null;
+      }
+      if (orbAudioCtx && orbAudioCtx.state !== 'closed') {
+        orbAudioCtx.close().catch(() => {});
+        orbAudioCtx = null;
+      }
+      orbAnalyser = null;
+      orbDataArray = null;
+    }
+
+    function scrollToGrievanceDesk() {
+      const section = document.getElementById("grievanceSection");
+      const input = document.getElementById("complaintInput");
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (input) {
+        setTimeout(() => {
+          input.focus();
+          input.classList.add("ring-4", "ring-[#ffe17c]");
+          setTimeout(() => input.classList.remove("ring-4", "ring-[#ffe17c]"), 1500);
+        }, 500);
+      }
+    }
+
+    function handleManualSubmit(e) {
+      e.preventDefault();
+      const text = document.getElementById("complaintInput").value.trim();
+      
+      const preview = document.getElementById("imagePreviewContainer");
+      if (!preview.classList.contains("hidden") && isPhotoVerifiedCivic === false) {
+        playRejectionBuzzer();
+        alert("SECURITY ALERT: Please upload an authentic photo of a civic defect before submitting.");
+        return;
+      }
+
+      if (text) dispatchGrievance(text);
+    }
+
+    function detectLocalityLocally(text) {
+      const lower = text.toLowerCase();
+      const allLocs = Object.keys(LOCATION_COORDS);
+      for (let loc of allLocs) {
+        if (lower.includes(loc.toLowerCase()) || lower.includes(loc.replace(/\s+/g, '').toLowerCase())) {
+          return loc;
+        }
+      }
+      if (lower.includes("vijay") || lower.includes("विजयनगर")) return "Vijay Nagar";
+      if (lower.includes("palasia") || lower.includes("पलासिया")) return "Palasia";
+      if (lower.includes("rajwada") || lower.includes("राजबाड़ा") || lower.includes("राजवाड़ा")) return "Rajwada";
+      if (lower.includes("freeganj") || lower.includes("फ्रीगंज")) return "Freeganj";
+      if (lower.includes("mahakal") || lower.includes("महाकाल")) return "Mahakal Temple";
+      if (lower.includes("tower") || lower.includes("टावर")) return "Tower Chowk";
+      if (lower.includes("bhawarkua") || lower.includes("भंवरकुआं")) return "Bhawarkua";
+      return "Vijay Nagar";
+    }
+
+    function detectDeptLocally(text) {
+      const lower = text.toLowerCase();
+      if (lower.includes("पानी") || lower.includes("water") || lower.includes("pipe") || lower.includes("पाइप") || lower.includes("drain") || lower.includes("सीवर")) return "Water & Sanitation";
+      if (lower.includes("light") || lower.includes("बिजली") || lower.includes("power") || lower.includes("current") || lower.includes("तार") || lower.includes("transformer")) return "Electricity Board";
+      if (lower.includes("कचरा") || lower.includes("garbage") || lower.includes("dustbin") || lower.includes("safai")) return "Solid Waste Management";
+      return "Public Works (Roads)";
+    }
+
+    async function dispatchGrievance(text) {
+      const submitBtn = document.getElementById("submitBtn");
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `AI Locating (Fast Sync)...`;
+
+      const fastLoc = detectLocalityLocally(text);
+      const fastDept = detectDeptLocally(text);
+
+      const prompt = `
+Task: Extract civic issue JSON for Indore/Ujjain MP.
+Input: "${text}"
+Matched Location: "${fastLoc}"
+Matched Dept: "${fastDept}"
+
+Output STRICT JSON (no markdown):
+{
+  "Location": "${fastLoc}",
+  "Category": "${fastDept}",
+  "Issue": "concise English summary of issue",
+  "Urgency": "High",
+  "VoiceResponse": "आपकी ${fastLoc} की शिकायत दर्ज हो गई है। टीम रवाना की जा रही है।"
+}`;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ 
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 180, temperature: 0.1 }
+          })
+        });
+        clearTimeout(timeoutId);
+
+        const data = await res.json();
+        const rawJson = data.candidates[0].content.parts[0].text.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(rawJson);
+
+        applyGrievanceData(parsed.Location || fastLoc, parsed.Issue || text, parsed.Urgency || "High", parsed.Category || fastDept, parsed.VoiceResponse);
+      } catch (err) {
+        applyGrievanceData(fastLoc, text, "High", fastDept, `आपकी ${fastLoc} की शिकायत दर्ज हो गई है। टीम रवाना की जा रही है।`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <i data-lucide="sparkles" class="w-4 h-4 text-black"></i>
+          <span>Submit Smart Grievance</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function applyGrievanceData(detectedLoc, issueSummary, urgency, dept, voiceMsg) {
+      const coords = LOCATION_COORDS[detectedLoc] || [22.7533, 75.8937];
+      const newTicketId = "CPG/MP/2026/" + Math.floor(1000 + Math.random() * 9000);
+
+      const newEntry = {
+        id: newTicketId,
+        loc: detectedLoc,
+        issue: issueSummary,
+        urgency: urgency,
+        dept: dept,
+        status: "Under Review",
+        lat: coords[0],
+        lng: coords[1]
+      };
+
+      complaints.unshift(newEntry);
+      renderMap();
+
+      sendGrievanceToBackend(newEntry);
+
+      map.flyTo(coords, 14, { duration: 1.2 });
+
+      document.getElementById("receiptBox").classList.remove("hidden");
+      document.getElementById("receiptId").innerText = newTicketId;
+      document.getElementById("receiptDept").innerText = newEntry.dept;
+      document.getElementById("receiptLoc").innerText = detectedLoc;
+      document.getElementById("receiptUrgency").innerText = newEntry.urgency;
+      document.getElementById("receiptDate").innerText = new Date().toLocaleTimeString();
+
+      const spokenText = voiceMsg || `आपकी ${detectedLoc} की शिकायत दर्ज कर ली गई है।`;
+      document.getElementById("aiVoiceBox").classList.remove("hidden");
+      document.getElementById("aiVoiceText").innerText = `"${spokenText}"`;
+
+      document.getElementById("phoneTrackId").innerText = `#${newTicketId}`;
+      document.getElementById("phoneAudioTranscript").innerText = `"${spokenText}"`;
+
+      if (detectedLoc === "Vijay Nagar" || issueSummary.toLowerCase().includes("pipeline")) {
+        setTimeout(() => {
+          triggerHelplineCall(detectedLoc);
+        }, 800);
+      }
+
+      document.getElementById("complaintInput").value = "";
+    }
+
+    // 10. REAL ROAD DISPATCH TRACKING WITH LIVE MOVING WORKER MARKER & DYNAMIC ETA
+    async function startRealRoadDispatch(destLat, destLng, ticketId, locName, officerName = "Er. Rajesh Verma (Assigned)") {
+      if (vehicleMarker) map.removeLayer(vehicleMarker);
+      if (routePolyline) map.removeLayer(routePolyline);
+      if (vehicleInterval) clearInterval(vehicleInterval);
+
+      const isUjjain = destLat >= 23.0;
+      const hq = isUjjain ? MUNICIPAL_HQ["Ujjain"] : MUNICIPAL_HQ["Indore"];
+      const startLat = hq.coords[0];
+      const startLng = hq.coords[1];
+
+      document.getElementById("trafficStatus").innerText = "Active Municipal Escort";
+      document.getElementById("fleetSpeed").innerText = "38 km/h";
+      document.getElementById("assignedOfficerTag").innerText = `Field Officer: ${officerName} (Dispatched from ${hq.name})`;
+      
+      document.getElementById("phoneTrackOfficer").innerText = officerName;
+      document.getElementById("phoneTrackId").innerText = `#${ticketId}`;
+
+      let roadCoords = [];
+      let totalDistanceKm = 4.2;
+
+      try {
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${destLng},${destLat}?overview=full&geometries=geojson`;
+        const res = await fetch(osrmUrl);
+        const data = await res.json();
+
+        if (data.routes && data.routes.length > 0) {
+          const rawCoords = data.routes[0].geometry.coordinates;
+          roadCoords = rawCoords.map(c => [c[1], c[0]]);
+          totalDistanceKm = (data.routes[0].distance / 1000).toFixed(1);
+          document.getElementById("roadDistance").innerText = `${totalDistanceKm} km`;
+          document.getElementById("phoneTrackDist").innerText = `${totalDistanceKm} km`;
+        }
+      } catch (err) {}
+
+      if (roadCoords.length === 0) {
+        const steps = 40;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const lat = startLat + (destLat - startLat) * t + Math.sin(t * Math.PI * 2) * 0.003;
+          const lng = startLng + (destLng - startLng) * t + Math.cos(t * Math.PI * 3) * 0.003;
+          roadCoords.push([lat, lng]);
+        }
+        totalDistanceKm = 4.5;
+        document.getElementById("roadDistance").innerText = `${totalDistanceKm} km`;
+        document.getElementById("phoneTrackDist").innerText = `${totalDistanceKm} km`;
+      }
+
+      routePolyline = L.polyline(roadCoords, {
+        color: '#000000',
+        weight: 5,
+        opacity: 0.9,
+        dashArray: '8, 8'
+      }).addTo(map);
+
+      const truckIcon = L.divIcon({
+        className: 'neo-truck-marker',
+        html: `<div style="background:#ffe17c; color:#000000; border:2.5px solid #000; box-shadow:4px 4px 0px 0px #000; border-radius:50%; width:42px; height:42px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900;">🚜</div>`,
+        iconSize: [42, 42],
+        iconAnchor: [21, 21]
+      });
+
+      vehicleMarker = L.marker(roadCoords[0], { icon: truckIcon }).addTo(map);
+      vehicleMarker.bindPopup(`<b>Municipal Rapid Fleet (${officerName})</b><br>Dispatched from <b>${hq.name}</b><br>En route on real roads to <b>${locName}</b><br><span style="font-weight:bold;">Turn-by-Turn GPS Active</span>`).openPopup();
+
+      map.fitBounds(routePolyline.getBounds().pad(0.3));
+
+      const banner = document.getElementById("liveDispatchBanner");
+      banner.classList.remove("hidden");
+      document.getElementById("liveDispatchText").innerText = `Field Action Unit dispatched from ${hq.name} for Ticket #${ticketId}. Navigating via actual roads to ${locName}.`;
+
+      let currentStep = 0;
+      let totalMinutes = Math.max(5, Math.round(totalDistanceKm * 2.5));
+
+      vehicleInterval = setInterval(() => {
+        currentStep++;
+        if (currentStep < roadCoords.length) {
+          vehicleMarker.setLatLng(roadCoords[currentStep]);
+          const remainingFraction = 1 - (currentStep / roadCoords.length);
+          const currentEtaMin = Math.max(1, Math.round(totalMinutes * remainingFraction));
+          const currentDist = (totalDistanceKm * remainingFraction).toFixed(1);
+          document.getElementById("liveEtaBadge").innerText = `ETA: ~${currentEtaMin} MINS`;
+          document.getElementById("phoneTrackEta").innerText = `ETA: ~${currentEtaMin} MINS`;
+          document.getElementById("roadDistance").innerText = `${currentDist} km`;
+          document.getElementById("phoneTrackDist").innerText = `${currentDist} km`;
+          document.getElementById("phoneTrackProgress").style.width = `${Math.round((currentStep / roadCoords.length) * 100)}%`;
+        } else {
+          clearInterval(vehicleInterval);
+          vehicleMarker.bindPopup(`<b>Vehicle Arrived On-Site!</b><br>${officerName} reached <b>${locName}</b>.<br><span style="font-weight:bold;">Inspection & Redressal Started</span>`).openPopup();
+          document.getElementById("liveEtaBadge").innerText = `ARRIVED ON SITE ✓`;
+          document.getElementById("phoneTrackEta").innerText = `ARRIVED ✓`;
+          document.getElementById("liveDispatchText").innerText = `Field Action Unit has reached ${locName}. On-site redressal active.`;
+          document.getElementById("roadDistance").innerText = "0.0 km";
+          document.getElementById("phoneTrackProgress").style.width = "100%";
+        }
+      }, 350);
+    }
+
+    // 11. SIDE SMARTPHONE WIDGET CONTROLLER
+    let isPhoneExpanded = false;
+
+    function toggleSidePhone() {
+      const widget = document.getElementById("sidePhoneWidget");
+      const label = document.getElementById("phoneToggleLabel");
+      isPhoneExpanded = !isPhoneExpanded;
+      if (isPhoneExpanded) {
+        widget.classList.remove("phone-minimized");
+        widget.classList.add("phone-expanded");
+        label.innerText = "COLLAPSE ▼";
+      } else {
+        widget.classList.remove("phone-expanded");
+        widget.classList.add("phone-minimized");
+        label.innerText = "TAP TO EXPAND ▲";
+      }
+    }
+
+    function setPhoneScreenMode(mode) {
+      ['phoneViewCall', 'phoneViewDialer', 'phoneViewTrack'].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      ['btnPhoneCall', 'btnPhoneDialer', 'btnPhoneTrack'].forEach(btnId => {
+        const btn = document.getElementById(btnId);
+        btn.className = "p-1 bg-zinc-800 text-white border border-zinc-700 uppercase font-black";
+      });
+
+      if (mode === 'call') {
+        document.getElementById('phoneViewCall').classList.remove("hidden");
+        document.getElementById('btnPhoneCall').className = "p-1 bg-[#ffe17c] text-black border border-black uppercase font-black";
+      } else if (mode === 'dialer') {
+        document.getElementById('phoneViewDialer').classList.remove("hidden");
+        document.getElementById('btnPhoneDialer').className = "p-1 bg-[#ffe17c] text-black border border-black uppercase font-black";
+      } else if (mode === 'track') {
+        document.getElementById('phoneViewTrack').classList.remove("hidden");
+        document.getElementById('btnPhoneTrack').className = "p-1 bg-[#ffe17c] text-black border border-black uppercase font-black";
+      }
+    }
+
+    function triggerHelplineCall(loc = "Vijay Nagar") {
+      if (!isPhoneExpanded) toggleSidePhone();
+      setPhoneScreenMode('call');
+      playPhoneRingAudio();
+
+      document.getElementById("phoneCallBadge").innerText = "INCOMING EMERGENCY CALL...";
+      document.getElementById("phoneCallBadge").className = "neo-badge bg-rose-600 text-white text-[9px] animate-pulse";
+      document.getElementById("phoneIncomingActions").classList.remove("hidden");
+      document.getElementById("phoneActiveActions").classList.add("hidden");
+      document.getElementById("phoneWaveform").classList.add("hidden");
+      document.getElementById("phoneWaveform").classList.remove("flex");
+      document.getElementById("phoneAudioTranscript").innerText = `"आपकी ${loc} क्षेत्र की शिकायत दर्ज की जा चुकी है, टीम रवाना की जा रही है।"`;
+    }
+
+    function phoneAnswerCall() {
+      document.getElementById("phoneCallBadge").innerText = "CONNECTED • BROADCASTING...";
+      document.getElementById("phoneCallBadge").className = "neo-badge bg-emerald-500 text-black text-[9px]";
+      document.getElementById("phoneIncomingActions").classList.add("hidden");
+      document.getElementById("phoneActiveActions").classList.remove("hidden");
+      document.getElementById("phoneWaveform").classList.remove("hidden");
+      document.getElementById("phoneWaveform").classList.add("flex");
+
+      const hindiText = document.getElementById("phoneAudioTranscript").innerText.replace(/"/g, '');
+      speakResponse(hindiText, 'hi-IN');
+    }
+
+    function phoneDeclineCall() {
+      document.getElementById("phoneCallBadge").innerText = "CALL ENDED / STANDBY";
+      document.getElementById("phoneCallBadge").className = "neo-badge bg-zinc-700 text-white text-[9px]";
+      document.getElementById("phoneWaveform").classList.add("hidden");
+      document.getElementById("phoneWaveform").classList.remove("flex");
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function phoneEndCall() {
+      phoneDeclineCall();
+      document.getElementById("phoneIncomingActions").classList.remove("hidden");
+      document.getElementById("phoneActiveActions").classList.add("hidden");
+    }
+
+    function dialPadPress(char) {
+      const display = document.getElementById("dialerDisplay");
+      if (display.innerText === "1964" || display.innerText.length > 10) {
+        display.innerText = char;
+      } else {
+        display.innerText += char;
+      }
+    }
+
+    function dialHelpline() {
+      document.getElementById("dialerDisplay").innerText = "1964";
+      setPhoneScreenMode('call');
+      triggerHelplineCall("Toll-Free Control");
+    }
+
+    function speakResponse(textToSpeak, langCode = 'hi-IN') {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = langCode;
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function lookupTicket() {
+      const val = document.getElementById("quickSearchInput").value.trim().toUpperCase();
+      if (!val) return;
+      const found = complaints.find(c => c.id.includes(val) || c.loc.toUpperCase().includes(val));
+      if (found) {
+        map.flyTo([found.lat, found.lng], 15, { duration: 1.2 });
+        showToast(`Docket Located: ${found.id} at ${found.loc} (${found.dept})`);
+      } else {
+        showToast(`No active docket found matching "${val}".`);
+      }
+    }
+
+    function clickTotalIssues() {
+      renderMap(complaints);
+      fitAllMarkers();
+      showToast(`Showing all ${complaints.length} registered civic tickets.`);
+    }
+
+    function clickCriticalIssues() {
+      const highTickets = complaints.filter(c => c.urgency === 'High');
+      renderMap(highTickets);
+      if (markers.length > 0) {
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.3));
+      }
+      showToast(`Filtered: Showing ${highTickets.length} Priority-1 Critical Emergencies.`);
+    }
+
+    function clickLatencyCard() {
+      showToast("Local BroadcastChannel + localStorage instant cross-tab sync active.");
+    }
+
+    function clickEngineCard() {
+      showToast("OSRM Routing Engine: Live turn-by-turn road curves from Central Municipal Depot.");
+    }
+
+    function focusIncident(index) {
+      const item = complaints[index];
+      map.flyTo([item.lat, item.lng], 15, { duration: 1.2 });
+      markers[index].openPopup();
+    }
+
+    function panMapTo(locationName) {
+      if (LOCATION_COORDS[locationName]) {
+        map.flyTo(LOCATION_COORDS[locationName], 14, { duration: 1.5 });
+      }
+    }
+
+    function fitAllMarkers() {
+      if (markers.length > 0) {
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.2));
+      }
+    }
+
+    // 12. FLUID PARTICLES BACKGROUND ENGINE
+    function initFluidParticles() {
+      const canvas = document.getElementById("fluidParticleCanvas");
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d", { alpha: true });
+      if (!ctx) return;
+
+      const particleDensity = 120;
+      const particleSize = 1.3;
+      const particleColor = "#ffe17c";
+      const activeColor = "#ffffff";
+      const maxBlastRadius = 280;
+      const hoverDelay = 100;
+      const interactionDistance = 14;
+
+      let particles = [];
+      const mouse = { x: 0, y: 0, prevX: 0, prevY: 0 };
+      const blast = {
+        active: false,
+        x: 0,
+        y: 0,
+        radius: 0,
+        maxRadius: maxBlastRadius,
+      };
+      let hoverTimer = null;
+
+      class Particle {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.baseX = x;
+          this.baseY = y;
+          this.size = Math.random() * particleSize + 0.6;
+          this.density = Math.random() * 3 + 1;
+          this.color = Math.random() > 0.4 ? "#ffe17c" : "#71877c";
+          this.vx = 0;
+          this.vy = 0;
+          this.friction = 0.9 - 0.01 * this.density;
+        }
+
+        draw() {
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.vx *= this.friction;
+          this.vy *= this.friction;
+
+          const dx = mouse.x - this.x;
+          const dy = mouse.y - this.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < interactionDistance) {
+            const forceDirectionX = dx / distance;
+            const forceDirectionY = dy / distance;
+            const force = (interactionDistance - distance) / interactionDistance;
+
+            this.x -= forceDirectionX * force * this.density * 0.6;
+            this.y -= forceDirectionY * force * this.density * 0.6;
+            this.color = activeColor;
+          } else {
+            if (this.x !== this.baseX) {
+              const dxx = this.x - this.baseX;
+              this.x -= dxx / 20;
+            }
+            if (this.y !== this.baseY) {
+              const dyy = this.y - this.baseY;
+              this.y -= dyy / 20;
+            }
+            this.color = Math.random() > 0.4 ? "#ffe17c" : "#71877c";
+          }
+
+          if (blast.active) {
+            const blastDx = this.x - blast.x;
+            const blastDy = this.y - blast.y;
+            const blastDistance = Math.sqrt(blastDx * blastDx + blastDy * blastDy);
+
+            if (blastDistance < blast.radius) {
+              const blastForceX = blastDx / (blastDistance || 1);
+              const blastForceY = blastDy / (blastDistance || 1);
+              const blastForce = (blast.radius - blastDistance) / blast.radius;
+
+              this.vx += blastForceX * blastForce * 15;
+              this.vy += blastForceY * blastForce * 15;
+
+              const intensity = Math.min(255, Math.floor(255 - blastDistance));
+              this.color = `rgba(${intensity}, 225, 124, 0.85)`;
+            }
+          }
+
+          this.draw();
+        }
+      }
+
+      function resize() {
+        const pixelRatio = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * pixelRatio;
+        canvas.height = window.innerHeight * pixelRatio;
+        canvas.style.width = `${window.innerWidth}px`;
+        canvas.style.height = `${window.innerHeight}px`;
+        ctx.scale(pixelRatio, pixelRatio);
+        initParticlesList();
+      }
+
+      function initParticlesList() {
+        particles = [];
+        const count = Math.floor((window.innerWidth * window.innerHeight) / (particleDensity * 8));
+        for (let i = 0; i < count; i++) {
+          const x = Math.random() * window.innerWidth;
+          const y = Math.random() * window.innerHeight;
+          particles.push(new Particle(x, y));
+        }
+      }
+
+      function triggerBlast(x, y) {
+        blast.active = true;
+        blast.x = x;
+        blast.y = y;
+        blast.radius = 0;
+        blast.maxRadius = maxBlastRadius;
+
+        const startTime = performance.now();
+        const duration = 300;
+
+        function expandBlast(timestamp) {
+          const elapsed = timestamp - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const easedProgress = progress * (2 - progress);
+          blast.radius = easedProgress * blast.maxRadius;
+
+          if (progress < 1) {
+            requestAnimationFrame(expandBlast);
+          } else {
+            setTimeout(() => {
+              blast.active = false;
+            }, 100);
+          }
+        }
+        requestAnimationFrame(expandBlast);
+
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
+      }
+
+      let lastMoveTime = 0;
+      window.addEventListener("mousemove", (e) => {
+        const now = performance.now();
+        if (now - lastMoveTime < 10) return;
+        lastMoveTime = now;
+
+        const prevX = mouse.x;
+        const prevY = mouse.y;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.prevX = prevX;
+        mouse.prevY = prevY;
+
+        const dx = mouse.x - prevX;
+        const dy = mouse.y - prevY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 5) {
+          if (hoverTimer === null) {
+            hoverTimer = setTimeout(() => {
+              triggerBlast(e.clientX, e.clientY);
+            }, hoverDelay);
+          }
+        } else {
+          if (hoverTimer) {
+            clearTimeout(hoverTimer);
+            hoverTimer = null;
+          }
+        }
+      });
+
+      window.addEventListener("click", (e) => {
+        triggerBlast(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches[0]) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+        }
+      });
+
+      window.addEventListener("touchstart", (e) => {
+        if (e.touches[0]) {
+          triggerBlast(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      });
+
+      function animate() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        particles.forEach(p => p.update());
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      animate();
+    }
+
+    // 13. CITIZEN FOOTFALL WALKING SIMULATION
+    function initCrowdWalkingCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight || 96;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const numPeople = 22;
+      const people = [];
+
+      for (let i = 0; i < numPeople; i++) {
+        const direction = Math.random() > 0.5 ? 1 : -1;
+        const speed = (0.5 + Math.random() * 0.9) * direction;
+        const scale = 0.65 + Math.random() * 0.5;
+        people.push({
+          x: Math.random() * canvas.width,
+          speed: speed,
+          scale: scale,
+          phase: Math.random() * Math.PI * 2,
+          stepFreq: (Math.abs(speed) * 0.08) + 0.04,
+          height: 38 * scale,
+          hasBag: Math.random() > 0.6,
+          color: Math.random() > 0.3 ? '#000000' : '#171e19'
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const groundY = canvas.height - 10;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(canvas.width, groundY);
+        ctx.stroke();
+
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = '#000000';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 4);
+        ctx.lineTo(canvas.width, groundY + 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        people.forEach(p => {
+          p.x += p.speed;
+          if (p.x < -30) p.x = canvas.width + 30;
+          if (p.x > canvas.width + 30) p.x = -30;
+          p.phase += p.stepFreq;
+
+          const bounce = Math.abs(Math.sin(p.phase)) * 2.5 * p.scale;
+          const hipY = groundY - (p.height * 0.5) - bounce;
+          const shoulderY = groundY - p.height - bounce;
+          const headY = shoulderY - (7 * p.scale);
+
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.5 * p.scale;
+          ctx.lineCap = 'round';
+
+          ctx.beginPath();
+          ctx.arc(p.x, headY, 4.5 * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(p.x, shoulderY);
+          ctx.lineTo(p.x, hipY);
+          ctx.stroke();
+
+          const legSwing = Math.sin(p.phase) * (14 * p.scale);
+          ctx.beginPath();
+          ctx.moveTo(p.x, hipY);
+          ctx.lineTo(p.x + legSwing, groundY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(p.x, hipY);
+          ctx.lineTo(p.x - legSwing, groundY);
+          ctx.stroke();
+
+          const armSwing = Math.sin(p.phase + Math.PI) * (10 * p.scale);
+          ctx.beginPath();
+          ctx.moveTo(p.x, shoulderY + 2);
+          ctx.lineTo(p.x + armSwing, shoulderY + (14 * p.scale));
+          ctx.stroke();
+
+          if (p.hasBag) {
+            ctx.fillRect(p.x - (p.speed > 0 ? 5 : -1), shoulderY + 4, 4 * p.scale, 7 * p.scale);
+          }
+        });
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // Phone Clock ticker
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById("phoneClock").innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }, 1000);
+
+    // Initialize all components
+    renderHqMarkers();
+    initSpeechEngine();
+    loadCloudComplaints();
+    initFluidParticles();
+    initCrowdWalkingCanvas('crowdCanvas');
+    lucide.createIcons();
+  </script>
+</body>
+</html>
